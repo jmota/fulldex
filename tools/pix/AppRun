@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+data_base="${XDG_DATA_HOME:-$HOME/.local/share}/fulldex-pix"
+if [ "${1:-}" = "--fulldex" ]; then
+    shift
+    export XDG_DATA_HOME="$data_base"
+    export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/fulldex-pix"
+    exec "$here/usr/bin/pokemon-ds-wide" "$@"
+fi
+data="$data_base/3ds-experimental"
+mkdir -p "$data/roms" "$data/saves" "$data/states"
+export POCKET_CORE_DIR="$here/usr/bin/pix-3ds"
+export POCKET_DUAL_SCREEN=0
+export POCKET_FULLSCREEN="${POCKET_FULLSCREEN:-1}"
+export PIX_ADAPTIVE_DEBUG="${PIX_ADAPTIVE_DEBUG:-1}"
+export PD_N3DS_OVERLAY="${PD_N3DS_OVERLAY:-1}"
+exec "$POCKET_CORE_DIR/pokedaisy-linux" --data "$data" "$@" 2>>"$data/pix.log"
