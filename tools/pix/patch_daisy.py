@@ -37,8 +37,9 @@ change("""        if (floatingByHand || floatingAuto) {
                 // have more room, and stay above the game's dialogue strip.
                 const bool battle = scene == N3dsScene::Battle || (pixContent & PIX_TOUCH_CHOICES);
                 const double margin = std::max(5.0, h * 0.015);
-                const double reserve = battle || (reader && reader->fieldHeld) ? p.top.h * 0.23 : margin;
-                const double sw = std::min(w * (floatingAuto ? 0.46 : 0.26), (p.top.h - reserve - margin) * TOUCH);
+                const bool fight = reader && reader->battleInput == PD_BATTLE_MOVE;
+                const double reserve = !fight && (battle || (reader && reader->fieldHeld)) ? p.top.h * 0.23 : margin;
+                const double sw = std::min(w * (fight ? 0.40 : floatingAuto ? 0.46 : 0.26), (p.top.h - reserve - margin) * TOUCH);
                 const double sh = sw / TOUCH;
                 p.touch = box(p.top.x + p.top.w - sw - margin, p.top.y + p.top.h - reserve - sh, sw, sh);
             } else {
@@ -73,7 +74,12 @@ change("""    const bool wants = one && (reader->scene == N3dsScene::Menu || scr
     else if (!wants) floatingAuto = false;""")
 change("""    floatingByHand = !up;
     floatingAuto = false;
-}""", """    floatingByHand = !up;
+}""", """    if (!pix_move_pieces().empty()) {
+        floatingByHand = true;
+        floatingAuto = false;
+        return;
+    }
+    floatingByHand = !up;
     if (pix_gen7() && floatingAuto) pixTouch.hide();
     floatingAuto = false;
 }""")
@@ -91,6 +97,104 @@ change("""    floatingByHand = floatingAuto = false;
     bossArmed""")
 change("add(placed.touch, true, placed.floats ? 110 : 0, placed.floats);",
        "add(placed.touch, true, placed.floats && !pix_gen7() ? 110 : 0, placed.floats);")
+change("Places placed;", """Places placed;
+
+struct PixPiece { DsRect src, dst; };
+std::vector<PixPiece> pix_move_pieces()
+{
+    if (!pix_gen7() || !reader || reader->battleInput != PD_BATTLE_MOVE ||
+        !floatingAuto || floatingByHand || !(pixContent & PIX_TOUCH_MOVE_LIST) ||
+        !placed.floats || placed.touch.w <= 0 || placed.touch.h < 120)
+        return {};
+    const DsRect& t = placed.touch;
+    const double k = t.h / 240.0;
+    const int right = t.x + t.w, bottom = t.y + t.h;
+    // Source rectangles follow FullDex's native 320x240 move-list regions.
+    // They are sampled live from the user's running game, including its cursor,
+    // PP, effectiveness labels and Z-Power state.
+    const double barW = 178 * k, barH = 222 * k;
+    const double top = bottom - barH;
+    const double zW = 85 * k, zX = right - barW - zW - 5 * k;
+    return {
+        {{142,0,178,222}, box(right - barW, top, barW, barH)},
+        {{0,16,127,196}, box(zX, top + 22 * k, zW, barH - 22 * k)},
+        {{0,211,42,29}, box(zX - 47 * k, bottom - 42 * k, 42 * k, 42 * k)}
+    };
+}""")
+change("""    } else if (!mouseTaken && in.pointerDown && placed.touch.contains(in.pointerX, in.pointerY)) {
+        out.touch = true;
+        out.touchX = (in.pointerX - placed.touch.x) * 320 / placed.touch.w;
+        out.touchY = (in.pointerY - placed.touch.y) * 240 / placed.touch.h;
+    }""", """    } else if (!mouseTaken && in.pointerDown) {
+        const auto pieces = pix_move_pieces();
+        if (!pieces.empty()) {
+            for (const auto& p : pieces) {
+                if (!p.dst.contains(in.pointerX, in.pointerY)) continue;
+                out.touch = true;
+                out.touchX = p.src.x + (in.pointerX - p.dst.x) * p.src.w / p.dst.w;
+                out.touchY = p.src.y + (in.pointerY - p.dst.y) * p.src.h / p.dst.h;
+                break;
+            }
+        } else if (placed.touch.contains(in.pointerX, in.pointerY)) {
+            out.touch = true;
+            out.touchX = (in.pointerX - placed.touch.x) * 320 / placed.touch.w;
+            out.touchY = (in.pointerY - placed.touch.y) * 240 / placed.touch.h;
+        }
+    }""")
+change("""    const bool inset = placed.touch.w > 0 && placed.top.w > 0 && placed.touch.w < placed.top.w;
+    if (shell.settings.swapScreens && !inset)""", """    const auto pieces = pix_move_pieces();
+    if (!pieces.empty()) {
+        add(placed.top, false, 0, 0);
+        for (const auto& p : pieces) {
+            add(p.dst, true, 0, 0);
+            auto& a = out.at[out.count - 1];
+            a.sx = (400 + p.src.x) / 720.0f;
+            a.sy = p.src.y / 240.0f;
+            a.sw = p.src.w / 720.0f;
+            a.sh = p.src.h / 240.0f;
+        }
+        out.backdrop = shell.settings.sideBars == 0;
+        out.dim = companionShown ? 140 : quickShown ? 70 : 0;
+        return true;
+    }
+    const bool inset = placed.touch.w > 0 && placed.top.w > 0 && placed.touch.w < placed.top.w;
+    if (shell.settings.swapScreens && !inset)""")
+change("""        const bool trainer = reader->wild() == 0;
+        const int w = 76, h = 24, gap = 4, x = c->w - 2 * w - gap - 6, y = c->h - 2 * h - gap - 6;""", """        const bool trainer = reader->wild() == 0;
+        if (pix_gen7()) {
+            const int gap = 3, bw = 52, rowH = 24, fightH = 30;
+            const int width = 3 * bw + 2 * gap, x = c->w - width - 6;
+            const int y = c->h - rowH - 5;
+            const int order[] = {1, 3, 2};
+            auto button = [&](int id, int bx, int by, int ww, int hh) {
+                const uint32_t color = id == 0 ? 0xE64A83 : faces[id];
+                key_face(c, bx, by, ww, hh, id == 3 && trainer ? 0x808890 : color, id == battleAction);
+                text_centred(c, bx + 4, by + (hh - 16) / 2, ww - 8, pd_tr(names[id]), 0xF8F8F8, 0x303030);
+                battleButtons.push_back({bx, by, ww, hh, id});
+            };
+            button(0, x, y - fightH - gap, width, fightH);
+            for (int i = 0; i < 3; ++i) button(order[i], x + i * (bw + gap), y, bw, rowH);
+            if (ball_button()) {
+                const int bx = x - rowH - 8;
+                key_face(c, bx, y, rowH + 5, rowH, 0x4060A8, battleAction == BALL);
+                ui_ball(c, bx + 5, y + (rowH - 8) / 2, true);
+                pd_text(c, bx + 18, y + (rowH - 16) / 2, "Y", 0xF8F8F8, 0x303030);
+                battleButtons.push_back({bx, y, rowH + 5, rowH, BALL});
+            }
+            return;
+        }
+        const int w = 76, h = 24, gap = 4, x = c->w - 2 * w - gap - 6, y = c->h - 2 * h - gap - 6;""")
+change("""            if (battleAction == BALL) { if (dx > 0) battleAction = 0; else if (dy > 0) battleAction = 2; }""", """            if (pix_gen7()) {
+                const int row[] = {BALL, 1, 3, 2};
+                if (dy < 0) battleAction = 0;
+                else if (battleAction == 0 && dy > 0) battleAction = 3;
+                else if (battleAction != 0 && dx) {
+                    int i = 0;
+                    while (i < 3 && row[i] != battleAction) ++i;
+                    i = std::clamp(i + dx, ball_button() ? 0 : 1, 3);
+                    battleAction = row[i];
+                }
+            } else if (battleAction == BALL) { if (dx > 0) battleAction = 0; else if (dy > 0) battleAction = 2; }""")
 overlay.write_text(source, encoding="utf-8")
 shutil.copyfile(Path(__file__).with_name("adaptive_touch.h"), overlay.with_name("pix_adaptive_touch.h"))
 shutil.copyfile(Path(__file__).with_name("touch_content.h"), root / "linux/pix_touch_content.h")

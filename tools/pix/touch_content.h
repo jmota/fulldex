@@ -3,7 +3,25 @@
 
 // The Azahar frame contains the 400-pixel top and 320-pixel touch screen
 // side by side. Inspect only the previous frame's touch region.
-enum { PIX_TOUCH_VISIBLE = 1, PIX_TOUCH_CHOICES = 2 };
+enum { PIX_TOUCH_VISIBLE = 1, PIX_TOUCH_CHOICES = 2, PIX_TOUCH_MOVE_LIST = 4 };
+
+typedef struct { int x, y, r, g, b; } PixPoint;
+
+static inline int pix_matching_points(const uint32_t *pixels, int width, int height,
+                                      const PixPoint *points, int count, int dy) {
+    int matches = 0;
+    for (int i = 0; i < count; ++i) {
+        const PixPoint p = points[i];
+        const int x = (400 + p.x) * width / 720, y = (p.y + dy) * height / 240;
+        const uint32_t color = pixels[(int64_t)y * width + x];
+        const int r = (int)((color >> 16) & 255) - p.r;
+        const int g = (int)((color >> 8) & 255) - p.g;
+        const int b = (int)(color & 255) - p.b;
+        if (r >= -36 && r <= 36 && g >= -36 && g <= 36 && b >= -36 && b <= 36)
+            ++matches;
+    }
+    return matches;
+}
 
 static inline int pix_touch_content(const uint32_t *pixels, int width, int height) {
     if (!pixels || width < 720 || height < 240 ||
@@ -31,5 +49,19 @@ static inline int pix_touch_content(const uint32_t *pixels, int width, int heigh
     }
     int flags = colorful >= 40 || bright >= 32 ? PIX_TOUCH_VISIBLE : 0;
     if (bands >= 2 && bright >= 32) flags |= PIX_TOUCH_CHOICES;
+    // FullDex's open-source Ultra Sun add-on identifies the native move list
+    // from its blue information icon and the back tab. Requiring both avoids
+    // cropping the game's Z-Move warning or information pages.
+    static const PixPoint info[] = {
+        {159,77,34,153,255}, {147,82,85,187,255}, {153,82,85,187,255}, {161,83,85,187,255}
+    };
+    static const PixPoint back[] = {
+        {11,222,255,255,255}, {4,221,107,190,255}, {17,222,189,227,255},
+        {23,222,107,190,255}, {32,221,254,247,240}, {35,230,255,255,255},
+        {15,231,231,247,255}, {0,231,74,182,255}
+    };
+    if (pix_matching_points(pixels,width,height,info,4,-50) >= 3 &&
+        pix_matching_points(pixels,width,height,back,8,0) >= 6)
+        flags |= PIX_TOUCH_MOVE_LIST | PIX_TOUCH_VISIBLE;
     return flags;
 }
