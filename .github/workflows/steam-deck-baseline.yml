@@ -20,6 +20,7 @@ jobs:
           test -x squashfs-root/usr/bin/pokemon-ds-wide
       - name: Isolate experimental data and package
         run: |
+          chmod -R a+rX squashfs-root
           rm squashfs-root/AppRun
           cat > squashfs-root/AppRun <<'EOF'
           #!/bin/sh
