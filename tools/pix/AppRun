@@ -11,6 +11,16 @@ fi
 data="$data_base/3ds-experimental"
 mkdir -p "$data/roms" "$data/saves" "$data/states"
 export POCKET_CORE_DIR="$here/usr/bin/pix-3ds"
+# A separate opt-in launch keeps the normal emulator session free of plugins.
+if [ "${1:-}" = "--followers" ]; then
+    shift
+    export PIX_FOLLOWERS=1
+fi
+if [ "${PIX_FOLLOWERS:-0}" = "1" ]; then
+    export PIX_FOLLOWER_PLUGIN="$POCKET_CORE_DIR/Gen7FieldFollower.3gx"
+else
+    unset PIX_FOLLOWER_PLUGIN
+fi
 export POCKET_DUAL_SCREEN=0
 export POCKET_FULLSCREEN="${POCKET_FULLSCREEN:-1}"
 export PIX_ADAPTIVE_DEBUG="${PIX_ADAPTIVE_DEBUG:-1}"
