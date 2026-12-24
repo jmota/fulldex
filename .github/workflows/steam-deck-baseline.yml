@@ -1,0 +1,46 @@
+name: Steam Deck experimental baseline
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/steam-deck-baseline.yml
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch upstream Linux AppImage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download pc-v1 --repo mamesj/fulldex --pattern pokemon-ds-wide-pc-linux-x86_64.AppImage --dir .
+          chmod +x pokemon-ds-wide-pc-linux-x86_64.AppImage
+          ./pokemon-ds-wide-pc-linux-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/usr/bin/pokemon-ds-wide
+      - name: Isolate experimental data and package
+        run: |
+          rm squashfs-root/AppRun
+          cat > squashfs-root/AppRun <<'EOF'
+          #!/bin/sh
+          set -eu
+          export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}/fulldex-pix"
+          export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/fulldex-pix"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME"
+          exec "$(dirname "$0")/usr/bin/pokemon-ds-wide" "$@"
+          EOF
+          chmod +x squashfs-root/AppRun
+          sed -i 's/^Name=.*/Name=FullDex Pix (Experimental)/' squashfs-root/*.desktop
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-Baseline-x86_64.AppImage
+          chmod +x FullDex-Pix-Baseline-x86_64.AppImage
+          ./FullDex-Pix-Baseline-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-Baseline-x86_64.AppImage > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FullDex-Pix-Baseline
+          path: |
+            FullDex-Pix-Baseline-x86_64.AppImage
+            SHA256SUMS.txt
+          if-no-files-found: error
