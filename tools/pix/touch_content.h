@@ -3,7 +3,7 @@
 
 // The Azahar frame contains the 400-pixel top and 320-pixel touch screen
 // side by side. Inspect only the previous frame's touch region.
-enum { PIX_TOUCH_VISIBLE = 1, PIX_TOUCH_CHOICES = 2, PIX_TOUCH_MOVE_LIST = 4 };
+enum { PIX_TOUCH_VISIBLE = 1, PIX_TOUCH_CHOICES = 2, PIX_TOUCH_MOVE_LIST = 4, PIX_TOUCH_IDLE = 8, PIX_TOUCH_Z_SPECIAL = 16, PIX_TOUCH_LEARN = 32 };
 
 typedef struct { int x, y, r, g, b; } PixPoint;
 
@@ -63,5 +63,21 @@ static inline int pix_touch_content(const uint32_t *pixels, int width, int heigh
     if (pix_matching_points(pixels,width,height,info,4,-50) >= 3 &&
         pix_matching_points(pixels,width,height,back,8,0) >= 6)
         flags |= PIX_TOUCH_MOVE_LIST | PIX_TOUCH_VISIBLE;
+    static const PixPoint idle[] = {
+        {59,0,160,168,250}, {53,1,163,154,253}, {275,1,158,158,255}, {260,2,173,189,255},
+        {56,238,134,150,241}, {50,238,124,132,239}, {277,239,123,164,247}, {268,239,140,165,255},
+        {131,135,222,246,197}, {186,101,231,239,222}
+    };
+    if (pix_matching_points(pixels,width,height,idle,10,0) >= 8) flags |= PIX_TOUCH_IDLE;
+    int gold = 0, pale = 0, rightColor = 0;
+    for (int y=15; y<225; y+=10) for (int x=10; x<310; x+=10) {
+        uint32_t p = pixels[(int64_t)(y*height/240)*width+(400+x)*width/720];
+        const int r=(p>>16)&255, g=(p>>8)&255, b=p&255;
+        if (x>=100 && y>=182 && y<214 && r>200 && g>160 && b<120) ++gold;
+        if (x<135 && r>190 && g>180 && b>75 && b<190) ++pale;
+        if (x>160 && ((r>120 && r>g+35) || (b>120 && b>r+35) || (g>120 && g>r+35))) ++rightColor;
+    }
+    if (!(flags & PIX_TOUCH_MOVE_LIST) && gold >= 24) flags |= PIX_TOUCH_Z_SPECIAL;
+    if (pale >= 65 && rightColor >= 65) flags |= PIX_TOUCH_LEARN;
     return flags;
 }

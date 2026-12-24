@@ -89,14 +89,14 @@ jobs:
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-x86_64.AppImage
-          chmod +x FullDex-Pix-3DS-x86_64.AppImage
-          ./FullDex-Pix-3DS-x86_64.AppImage --appimage-version
-          sha256sum FullDex-Pix-3DS-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v3-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v3-x86_64.AppImage
+          ./FullDex-Pix-3DS-v3-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v3-x86_64.AppImage > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FullDex-Pix-3DS-Experimental
+          name: FullDex-Pix-3DS-v3
           path: |
-            FullDex-Pix-3DS-x86_64.AppImage
+            FullDex-Pix-3DS-v3-x86_64.AppImage
             SHA256SUMS.txt
           if-no-files-found: error

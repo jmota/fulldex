@@ -1,5 +1,6 @@
 #include "touch_content.h"
 #include <cassert>
+#include <algorithm>
 #include <vector>
 int main() {
     std::vector<uint32_t> frame(720 * 240, 0xff222222);
@@ -22,4 +23,17 @@ int main() {
     frame[27*720+559]=0;
     frame[32*720+547]=0;
     assert(!(pix_touch_content(frame.data(),720,240)&PIX_TOUCH_MOVE_LIST));
+    std::fill(frame.begin(),frame.end(),0xff222222);
+    const PixPoint idle[] = {
+        {59,0,160,168,250}, {53,1,163,154,253}, {275,1,158,158,255}, {260,2,173,189,255},
+        {56,238,134,150,241}, {50,238,124,132,239}, {277,239,123,164,247}, {268,239,140,165,255},
+        {131,135,222,246,197}, {186,101,231,239,222}
+    };
+    for (const auto& p: idle)
+        frame[p.y*720+400+p.x]=0xff000000u | (p.r<<16) | (p.g<<8) | p.b;
+    assert(pix_touch_content(frame.data(),720,240)&PIX_TOUCH_IDLE);
+    assert(!(pix_touch_content(frame.data(),720,240)&PIX_TOUCH_CHOICES));
+    std::fill(frame.begin(),frame.end(),0xff222222);
+    for (int y=180;y<220;++y) for(int x=500;x<720;++x) frame[y*720+x]=0xffffdc38;
+    assert(pix_touch_content(frame.data(),720,240)&PIX_TOUCH_Z_SPECIAL);
 }
