@@ -10,6 +10,7 @@ namespace PixFollower {
 namespace fs = std::filesystem;
 constexpr const char* title = "00040000001B5000";
 constexpr const char* filename = "Gen7FieldFollower.3gx";
+constexpr const char* settings_filename = "Gen7FieldFollower.cfg";
 
 inline bool same_file(const fs::path& left, const fs::path& right) {
     std::ifstream a(left, std::ios::binary), b(right, std::ios::binary);
@@ -39,13 +40,21 @@ inline bool prepare(const fs::path& save, const fs::path& source, std::string& e
     if (ec) { error = "Cannot inspect plugin directory: " + ec.message(); return false; }
     const bool existing = fs::exists(target, ec);
     if (ec) { error = "Cannot inspect follower plugin: " + ec.message(); return false; }
-    if (existing) {
-        if (same_file(source, target)) return true;
+    if (existing && !same_file(source, target)) {
         error = "A different follower plugin is already installed";
         return false;
     }
-    if (!fs::copy_file(source, target, fs::copy_options::none, ec)) {
+    if (!existing && !fs::copy_file(source, target, fs::copy_options::none, ec)) {
         error = "Cannot install follower plugin: " + ec.message(); return false;
+    }
+    const auto preset = source.parent_path() / settings_filename;
+    const auto settings = folder / settings_filename;
+    const bool configured = fs::exists(settings, ec);
+    if (ec) { error = "Cannot inspect follower settings: " + ec.message(); return false; }
+    if (!configured && fs::is_regular_file(preset, ec)) {
+        if (!fs::copy_file(preset, settings, fs::copy_options::none, ec)) {
+            error = "Cannot install follower settings: " + ec.message(); return false;
+        }
     }
     return true;
 }

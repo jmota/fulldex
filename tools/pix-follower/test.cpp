@@ -10,6 +10,8 @@ int main() {
     fs::create_directories(root);
     const auto source = root / "plugin.3gx";
     std::ofstream(source, std::ios::binary) << "3GX$0002-test";
+    const auto preset = root / PixFollower::settings_filename;
+    std::ofstream(preset, std::ios::binary) << "preset";
     std::string error;
     const auto save = root / "saves";
     assert(!PixFollower::prepare(save, root / "missing.3gx", error));
@@ -18,6 +20,11 @@ int main() {
     const auto folder = plugins / PixFollower::title;
     const auto target = folder / PixFollower::filename;
     assert(PixFollower::same_file(source, target));
+    const auto settings = folder / PixFollower::settings_filename;
+    assert(PixFollower::same_file(preset, settings));
+    std::ofstream(settings, std::ios::binary | std::ios::trunc) << "custom settings";
+    assert(PixFollower::prepare(save, source, error));
+    assert(!PixFollower::same_file(preset, settings));
     assert(PixFollower::prepare(save, source, error));
     std::ofstream(folder / "other.3gx") << "other";
     assert(!PixFollower::prepare(save, source, error));
