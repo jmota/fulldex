@@ -5,6 +5,7 @@ on:
     branches: [main, 'pix/**']
     paths:
       - 'tools/pix/**'
+      - 'tools/pix-art/**'
       - '.github/workflows/steam-deck-pix-3ds.yml'
 permissions:
   contents: read
@@ -32,6 +33,8 @@ jobs:
           /tmp/adaptive-touch
           g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix/touch_content_test.cpp -o /tmp/touch-content
           /tmp/touch-content
+          g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix-art/test.cpp -o /tmp/battle-art
+          /tmp/battle-art
       - name: Fetch pinned PokeDaisy source and Linux host
         run: |
           curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
@@ -41,6 +44,8 @@ jobs:
           tar -xzf daisy.tar.gz
           unzip -q daisy.zip
           python3 tools/pix/patch_daisy.py pokedaisy-1.7.2
+          python3 tools/pix-opacity/patch.py pokedaisy-1.7.2
+          python3 tools/pix-art/patch.py pokedaisy-1.7.2
       - name: Fetch pinned Azahar and core build dependencies
         working-directory: pokedaisy-1.7.2
         run: |
@@ -84,19 +89,22 @@ jobs:
           cp build-pix-3ds/pokedaisy_3ds_libretro.so squashfs-root/usr/bin/pix-3ds/
           install -m 755 build-pix-host/pokedaisy-linux squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
           cp tools/pix/adaptive_touch.h tools/pix/touch_content.h tools/pix/patch_daisy.py squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-art/battle_art.h squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-art/patch.py squashfs-root/usr/bin/pix-3ds/pix_art_patch.py
+          cp tools/pix-opacity/patch.py squashfs-root/usr/bin/pix-3ds/pix_opacity_patch.py
           rm squashfs-root/AppRun
           install -m 755 tools/pix/AppRun squashfs-root/AppRun
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v3-x86_64.AppImage
-          chmod +x FullDex-Pix-3DS-v3-x86_64.AppImage
-          ./FullDex-Pix-3DS-v3-x86_64.AppImage --appimage-version
-          sha256sum FullDex-Pix-3DS-v3-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v4-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v4-x86_64.AppImage
+          ./FullDex-Pix-3DS-v4-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v4-x86_64.AppImage > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FullDex-Pix-3DS-v3
+          name: FullDex-Pix-3DS-v4
           path: |
-            FullDex-Pix-3DS-v3-x86_64.AppImage
+            FullDex-Pix-3DS-v4-x86_64.AppImage
             SHA256SUMS.txt
           if-no-files-found: error
