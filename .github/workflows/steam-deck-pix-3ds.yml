@@ -23,13 +23,15 @@ jobs:
       - name: Install toolchain
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip gh make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip gh make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev
           python3 -m pip install --upgrade 'cmake>=3.25,<4'
       - uses: actions/checkout@v4
       - name: Test adaptive touch transitions
         run: |
           g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix/adaptive_touch_test.cpp -o /tmp/adaptive-touch
           /tmp/adaptive-touch
+          g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix/touch_content_test.cpp -o /tmp/touch-content
+          /tmp/touch-content
       - name: Fetch pinned PokeDaisy source and Linux host
         run: |
           curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
@@ -42,7 +44,7 @@ jobs:
       - name: Fetch pinned Azahar and core build dependencies
         working-directory: pokedaisy-1.7.2
         run: |
-          for dependency in azahar armgba zlib; do
+          for dependency in azahar armgba zlib mgba rcheevos; do
             read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
             git init -q "$path"
             git -C "$path" remote add origin "$url"
@@ -60,6 +62,15 @@ jobs:
           strip --strip-unneeded build-pix-3ds/pokedaisy_3ds_libretro.so
           ldd build-pix-3ds/pokedaisy_3ds_libretro.so | tee core-libs.txt
           ! grep -q 'not found' core-libs.txt
+      - name: Compile patched SDL frontend
+        run: |
+          cmake -G Ninja -S pokedaisy-1.7.2/linux -B build-pix-host \
+            -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_VULKAN=ON \
+            -DCMAKE_C_COMPILER=gcc-12
+          cmake --build build-pix-host --target pokedaisy-linux --parallel 3
+          test -x build-pix-host/pokedaisy-linux
+          ldd build-pix-host/pokedaisy-linux | tee host-libs.txt
+          ! grep -q 'not found' host-libs.txt
       - name: Package FullDex and the experimental 3DS backend
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,8 +82,8 @@ jobs:
           test -x squashfs-root/usr/bin/pokemon-ds-wide
           mv pokedaisy-linux-x86_64 squashfs-root/usr/bin/pix-3ds
           cp build-pix-3ds/pokedaisy_3ds_libretro.so squashfs-root/usr/bin/pix-3ds/
-          chmod +x squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
-          cp tools/pix/adaptive_touch.h tools/pix/patch_daisy.py squashfs-root/usr/bin/pix-3ds/
+          install -m 755 build-pix-host/pokedaisy-linux squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
+          cp tools/pix/adaptive_touch.h tools/pix/touch_content.h tools/pix/patch_daisy.py squashfs-root/usr/bin/pix-3ds/
           rm squashfs-root/AppRun
           install -m 755 tools/pix/AppRun squashfs-root/AppRun
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
