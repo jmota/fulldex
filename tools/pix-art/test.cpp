@@ -23,6 +23,7 @@ void pd_text_mini(pd_canvas*,int,int,const char*,uint32_t,uint32_t,int,int) {}
 void pd_text_fit(pd_canvas*,int,int,int,const char*,uint32_t,uint32_t) {}
 
 #include "battle_art.h"
+#include "pixel_font.h"
 
 int main() {
     constexpr int width = 200, height = 180;
@@ -41,4 +42,18 @@ int main() {
     PixArt::command_symbol(&canvas,100,60,2);
     PixArt::command_symbol(&canvas,120,60,3);
     assert(PixArt::gradient(0xD5A52A,0,25) != PixArt::gradient(0xD5A52A,24,25));
+    assert(PixFont::width("Fighting") > 24);
+    assert(PixFont::width("Fighting") + PixFont::width("0.5X") + PixFont::width("PP 15/15") + 18 <= 122);
+    assert(PixFont::supported("Double Kick"));
+    assert(!PixFont::supported("Pok\xc3\xa9mon"));
+    std::fill(pixels.begin(), pixels.end(), 0);
+    PixFont::draw(&canvas,10,10,"PP 15/15",0xffffff,0x112233);
+    assert(pixels[10*width+10] == 0xffffff);
+    for(int row=0;row<height;++row)
+        for(int col=0;col<width;++col)
+            if (pixels[row*width+col] != 0)
+                assert(row>=10 && row<=17 && col>=10 && col<=10+PixFont::width("PP 15/15"));
+    PixFont::fit(&canvas,10,30,30,"An extremely long move name",0xffffff,0x112233);
+    for(int row=30;row<38;++row)
+        for(int col=41;col<width;++col) assert(pixels[row*width+col] == 0);
 }

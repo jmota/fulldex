@@ -13,7 +13,7 @@ def replace(old, new):
         raise RuntimeError(f"Unexpected v3 source: {old!r}")
     source = source.replace(old, new)
 
-replace("#include <memory>", '#include <memory>\n#include "pix_battle_art.h"')
+replace("#include <memory>", '#include <memory>\n#include "pix_battle_art.h"\n#include "pix_pixel_font.h"')
 replace("""                key_face(c, bx, by, ww, hh, id == 3 && trainer ? 0x808890 : color, id == battleAction);
                 text_centred(c, bx + 4, by + (hh - 16) / 2, ww - 8, pd_tr(names[id]), 0xF8F8F8, 0x303030);""",
         """                const uint32_t tone = id == 3 && trainer ? 0x808890 : color;
@@ -32,15 +32,7 @@ replace("""            key_face(c, x, by, w, h, color, battleMove == i);
             const int nameX = x + infoW + 4;
             const char* name = external->move(id);
             const int nameRoom = w - infoW - 9;
-            if (pd_text_width(name) <= nameRoom)
-                pd_text(c, nameX, by + 1, name, 0xFFFFFF, 0x17243A);
-            else {
-                int numerator = 3;
-                while (numerator > 1 && pd_text_mini_width(name, numerator, 4) > nameRoom) --numerator;
-                if (pd_text_mini_width(name, numerator, 4) <= nameRoom)
-                    pd_text_mini(c, nameX, by + 2, name, 0xFFFFFF, 0x17243A, numerator, 4);
-                else pd_text_fit(c, nameX, by + 1, nameRoom, name, 0xFFFFFF, 0x17243A);
-            }""")
+            PixFont::fit(c, nameX, by + 5, nameRoom, name, 0xFFFFFF, 0x17243A);""")
 replace("""            char pp[20], detail[32];
             if (maxPp > 0) std::snprintf(pp, sizeof pp, "%d/%d", me.pp[i], maxPp);
             else std::snprintf(pp, sizeof pp, "%d PP", me.pp[i]);
@@ -62,24 +54,26 @@ replace("""            char pp[20], detail[32];
             if (!shell.settings.hideHints && power > 0 && pct != 100)
                 std::snprintf(effect, sizeof effect, "%gX", pct / 100.0);
             const char* typeName = pd_type_name(nullptr, type);
-            int num = 3, den = 4;
-            auto needed = [&]() {
-                return pd_text_mini_width(typeName, num, den) + 7 +
-                    (effect[0] ? pd_text_mini_width(effect, num, den) + 7 : 0) +
-                    pd_text_mini_width(pp, num, den) + 5;
+            const int tagX = nameX, tagY = by + h - 13;
+            const int effectW = effect[0] ? PixFont::width(effect) + 6 : 0;
+            const int typeWanted = (PixFont::supported(typeName) ? PixFont::width(typeName) : pd_text_width(typeName)) + 7;
+            // Keep the numbers readable even on a narrow display. The PP prefix
+            // is omitted only when the full type and effectiveness need the room.
+            const char* ppLabel = pp;
+            if (typeWanted + effectW + (effectW ? 3 : 0) + PixFont::width(ppLabel) + 4 > nameRoom &&
+                maxPp > 0) ppLabel = pp + 3;
+            const int ppw = PixFont::width(ppLabel);
+            const int tagW = std::min(typeWanted, std::max(7, nameRoom - ppw - effectW - (effectW ? 3 : 0) - 4));
+            const int ppX = x + w - ppw - 5;
+            auto badge = [&](int bx, int ww, const char* label, uint32_t tone) {
+                pd_round_rect(c,bx,tagY,ww,11,4,PixArt::mix(tone,0x101D32,170));
+                pd_round_rect(c,bx+1,tagY+1,ww-2,9,3,PixArt::mix(tone,0x233B5A,95));
+                PixFont::fit(c,bx+3,tagY+2,ww-5,label,0xFFFFFF,0x152238);
             };
-            while (num > 1 && needed() > nameRoom) --num;
-            const int tagW = pd_text_mini_width(typeName, num, den) + 6;
-            const int tagX = nameX, tagY = by + h - 14;
-            PixArt::tag(c, tagX, tagY, tagW, typeName, color, num, den);
-            if (effect[0]) {
-                const int effW = pd_text_mini_width(effect, num, den) + 6;
-                PixArt::tag(c, tagX + tagW + 2, tagY, effW, effect,
-                            pct > 100 ? 0x337B37 : 0x9A493E, num, den);
-            }
-            const int ppw = pd_text_mini_width(pp, num, den);
-            pd_text_mini(c, x + w - ppw - 5, tagY + 1, pp,
-                         me.pp[i] ? 0xFFFFFF : 0xFFD0BA, 0x17243A, num, den);
+            badge(tagX,tagW,typeName,color);
+            if (effectW)
+                badge(tagX+tagW+2,effectW,effect,pct>100 ? 0x337B37 : 0x9A493E);
+            PixFont::draw(c,ppX,tagY+2,ppLabel,me.pp[i] ? 0xFFFFFF : 0xFFD0BA,0x152238);
             PixArt::info(c, x + 2, by + (h - 15) / 2, pixInfoIndex == i);""")
 replace("""        key_face(c, zx, y, zw, stackH, 0xD5A52A, battleMove == 5);
         text_centred(c, zx + 2, y + stackH / 2 - 19, zw - 4, "Z", 0xFFFFFF, 0x785210);
@@ -94,5 +88,8 @@ replace("""        key_face(c, backX, backY, backW, h, 0x4878C8, battleMove == 4
         PixArt::label(c, backX + 2, backY + 15, backW - 4, "B");""")
 replace("""                key_face(c, cx, cy, cardW, cardH, ui_type_color(m->type), false);""",
         """                PixArt::panel(c, cx, cy, cardW, cardH, ui_type_color(m->type), false, 6);""")
+replace("const int w = std::clamp(c->w * 22 / 100, 96, 142);",
+        "const int w = std::clamp(c->w * 23 / 100, 112, 148);")
 path.write_text(source, encoding="utf-8")
 shutil.copyfile(Path(__file__).with_name("battle_art.h"), path.with_name("pix_battle_art.h"))
+shutil.copyfile(Path(__file__).with_name("pixel_font.h"), path.with_name("pix_pixel_font.h"))

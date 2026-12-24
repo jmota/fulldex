@@ -89,7 +89,7 @@ jobs:
           cp build-pix-3ds/pokedaisy_3ds_libretro.so squashfs-root/usr/bin/pix-3ds/
           install -m 755 build-pix-host/pokedaisy-linux squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
           cp tools/pix/adaptive_touch.h tools/pix/touch_content.h tools/pix/patch_daisy.py squashfs-root/usr/bin/pix-3ds/
-          cp tools/pix-art/battle_art.h squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-art/battle_art.h tools/pix-art/pixel_font.h squashfs-root/usr/bin/pix-3ds/
           cp tools/pix-art/patch.py squashfs-root/usr/bin/pix-3ds/pix_art_patch.py
           cp tools/pix-opacity/patch.py squashfs-root/usr/bin/pix-3ds/pix_opacity_patch.py
           rm squashfs-root/AppRun
@@ -97,14 +97,14 @@ jobs:
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v4-x86_64.AppImage
-          chmod +x FullDex-Pix-3DS-v4-x86_64.AppImage
-          ./FullDex-Pix-3DS-v4-x86_64.AppImage --appimage-version
-          sha256sum FullDex-Pix-3DS-v4-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v5-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v5-x86_64.AppImage
+          ./FullDex-Pix-3DS-v5-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v5-x86_64.AppImage > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FullDex-Pix-3DS-v4
+          name: FullDex-Pix-3DS-v5
           path: |
-            FullDex-Pix-3DS-v4-x86_64.AppImage
+            FullDex-Pix-3DS-v5-x86_64.AppImage
             SHA256SUMS.txt
           if-no-files-found: error
