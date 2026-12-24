@@ -1,0 +1,54 @@
+name: Steam Deck follower preset package
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Existing successful v7 tuned build run ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: FullDex-Pix-3DS-v7-tuned
+          run-id: ${{ inputs.build_run_id }}
+          github-token: ${{ github.token }}
+          path: base
+      - name: Verify original and replace follower preset
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates
+          (cd base && sha256sum -c SHA256SUMS.txt)
+          chmod +x base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
+          base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
+          echo '0345866bcd5cd696a9ea9f361714d09caf270a3c152fb25fc9a600a1b32e7f2f  squashfs-root/usr/bin/pix-3ds/Gen7FieldFollower.3gx' | sha256sum -c
+          cp tools/pix-follower/Gen7FieldFollower.cfg squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-follower/README.md squashfs-root/usr/bin/pix-3ds/FOLLOWER-README.md
+          cp tools/pix-follower/Gen7FieldFollower.cfg Gen7FieldFollower.cfg
+          cp tools/pix-follower/README.md FOLLOWER-README.md
+          curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
+          ./FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v7-tuned-x86_64.AppImage > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FullDex-Pix-3DS-v7-tuned
+          path: |
+            FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
+            SHA256SUMS.txt
+            FOLLOWER-README.md
+            Gen7FieldFollower.cfg
+          if-no-files-found: error
