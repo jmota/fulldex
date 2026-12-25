@@ -18,6 +18,7 @@ if [ "${1:-}" = "--followers" ]; then
 fi
 if [ "${PIX_FOLLOWERS:-0}" = "1" ]; then
     export PIX_FOLLOWER_PLUGIN="$POCKET_CORE_DIR/Gen7FieldFollower.3gx"
+    export POCKET_MENU_COMBO=off
 else
     unset PIX_FOLLOWER_PLUGIN
 fi

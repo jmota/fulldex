@@ -52,6 +52,7 @@ jobs:
           python3 tools/pix-art/patch.py pokedaisy-1.7.2
           python3 tools/pix-gen6/patch.py pokedaisy-1.7.2
           python3 tools/pix-follower/patch.py pokedaisy-1.7.2
+          python3 tools/pix-follower/menu_patch.py pokedaisy-1.7.2
       - name: Fetch pinned Azahar and core build dependencies
         working-directory: pokedaisy-1.7.2
         run: |
@@ -99,7 +100,7 @@ jobs:
           cp tools/pix-art/patch.py squashfs-root/usr/bin/pix-3ds/pix_art_patch.py
           cp tools/pix-opacity/patch.py squashfs-root/usr/bin/pix-3ds/pix_opacity_patch.py
           cp tools/pix-gen6/patch.py squashfs-root/usr/bin/pix-3ds/pix_gen6_patch.py
-          cp tools/pix-follower/patch.py tools/pix-follower/follower_loader.h squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-follower/patch.py tools/pix-follower/menu_patch.py tools/pix-follower/follower_loader.h squashfs-root/usr/bin/pix-3ds/
           cp tools/pix-follower/README.md squashfs-root/usr/bin/pix-3ds/FOLLOWER-README.md
           curl -L --retry 3 -fsSL https://gamebanana.com/dl/1773645 -o follower.zip
           echo 'db9410f37e12ead4dc69b37ddad4aaef  follower.zip' | md5sum -c
@@ -113,15 +114,15 @@ jobs:
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
-          chmod +x FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
-          ./FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-version
-          sha256sum FullDex-Pix-3DS-v7-tuned-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v7-menu-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v7-menu-x86_64.AppImage
+          ./FullDex-Pix-3DS-v7-menu-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v7-menu-x86_64.AppImage > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FullDex-Pix-3DS-v7-tuned
+          name: FullDex-Pix-3DS-v7-menu
           path: |
-            FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
+            FullDex-Pix-3DS-v7-menu-x86_64.AppImage
             SHA256SUMS.txt
             FOLLOWER-README.md
             Gen7FieldFollower.cfg
