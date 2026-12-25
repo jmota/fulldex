@@ -27,7 +27,7 @@ jobs:
       - name: Verify original and replace follower preset
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates
+          DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates file
           (cd base && sha256sum -c SHA256SUMS.txt)
           chmod +x base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
           base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-extract >/dev/null
