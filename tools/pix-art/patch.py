@@ -74,7 +74,7 @@ replace("""            char pp[20], detail[32];
             if (effectW)
                 badge(tagX+tagW+2,effectW,effect,pct>100 ? 0x337B37 : 0x9A493E);
             PixFont::draw(c,ppX,tagY+2,ppLabel,me.pp[i] ? 0xFFFFFF : 0xFFD0BA,0x152238);
-            PixArt::info(c, x + 2, by + (h - 15) / 2, pixInfoIndex == i);""")
+            PixArt::info(c, x + 4, by + (h - 15) / 2, pixInfoIndex == i);""")
 replace("""        key_face(c, zx, y, zw, stackH, 0xD5A52A, battleMove == 5);
         text_centred(c, zx + 2, y + stackH / 2 - 19, zw - 4, "Z", 0xFFFFFF, 0x785210);
         text_centred(c, zx + 2, y + stackH / 2 + 3, zw - 4, "POWER", 0xFFFFFF, 0x785210);""",
