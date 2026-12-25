@@ -7,6 +7,9 @@
 // canvas, so the existing HUD scaling and hit rectangles remain authoritative.
 namespace PixArt {
 
+constexpr uint32_t focus_border = 0x39F5FF;
+constexpr uint32_t focus_inner = 0xFFFFFF;
+
 inline uint32_t mix(uint32_t a, uint32_t b, int k) {
     auto channel = [=](int shift) {
         return uint32_t(((a >> shift & 255) * (256 - k) + (b >> shift & 255) * k) / 256) << shift;
@@ -29,16 +32,26 @@ inline void panel(pd_canvas* c, int x, int y, int w, int h, uint32_t tone, bool 
     for (int row = 0; row < h; ++row) {
         const int inset = std::max(0, cut - std::min(row, h - 1 - row));
         const int span = w - 2 * inset;
-        pd_fill(c, x + inset, y + row, span, 1, selected ? 0xFFBE38 : 0x25314A);
+        pd_fill(c, x + inset, y + row, span, 1, selected ? focus_border : 0x25314A);
         if (row == 0 || row == h - 1) continue;
         pd_fill(c, x + inset + 1, y + row, span - 2, 1,
-                selected ? 0xFFF5AE : 0xE0ECF7);
+                selected ? focus_inner : 0xE0ECF7);
         if (row < 2 || row >= h - 2) continue;
         pd_fill(c, x + inset + 2, y + row, span - 4, 1, gradient(tone, row - 2, h - 4));
         if (row == 3) pd_fill(c, x + inset + 3, y + row, span - 6, 1, mix(tone, 0xFFFFFF, 155));
+        // Dark keyline separates the bright selection from even pale or cyan move types.
+        if (selected) {
+            const uint32_t keyline = 0x10334A;
+            if (row == 2 || row == h - 3)
+                pd_fill(c, x + inset + 2, y + row, span - 4, 1, keyline);
+            else {
+                pd_fill(c, x + inset + 2, y + row, 1, 1, keyline);
+                pd_fill(c, x + inset + span - 3, y + row, 1, 1, keyline);
+            }
+        }
     }
     // A thin luminous edge and a dark lower lip reinforce the bevel.
-    pd_fill(c, x + cut + 2, y + h - 3, w - 2 * cut - 4, 1, mix(tone, 0x111629, 180));
+    if (!selected) pd_fill(c, x + cut + 2, y + h - 3, w - 2 * cut - 4, 1, mix(tone, 0x111629, 180));
 }
 
 inline void label(pd_canvas* c, int x, int y, int w, const char* text,
@@ -89,7 +102,7 @@ inline void return_arrow(pd_canvas* c, int x, int y, int scale) {
 }
 
 inline void info(pd_canvas* c, int x, int y, bool selected) {
-    pd_round_rect(c, x, y, 15, 15, 7, selected ? 0xFFCB48 : 0x1D304B);
+    pd_round_rect(c, x, y, 15, 15, 7, selected ? focus_border : 0x1D304B);
     pd_round_rect(c, x + 1, y + 1, 13, 13, 6, 0xEBF7FF);
     pd_round_rect(c, x + 2, y + 2, 11, 11, 5, 0x2285CF);
     pd_fill(c, x + 7, y + 4, 1, 1, 0xFFFFFF);
