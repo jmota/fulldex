@@ -32,9 +32,11 @@ int main() {
     PixArt::panel(&canvas,40,20,140,30,0x3478AA,true);
     assert(pixels[20*width+40] == 0);
     assert(pixels[20*width+110] == PixArt::focus_border);
-    assert(pixels[21*width+110] == PixArt::focus_inner);
-    assert(pixels[22*width+110] == 0x10334A);
-    assert(pixels[24*width+110] != pixels[43*width+110]);
+    assert(pixels[21*width+110] == PixArt::focus_border);
+    assert(pixels[22*width+110] == PixArt::focus_border);
+    assert(pixels[23*width+110] == PixArt::focus_inner);
+    assert(pixels[24*width+110] == 0x10334A);
+    assert(pixels[26*width+110] != pixels[43*width+110]);
     assert(pixels[19*width+110] == 0 && pixels[50*width+110] == 0);
     PixArt::panel(&canvas,5,55,46,125,0xE9B52D,false);
     PixArt::z_crest(&canvas,14,85,2);
