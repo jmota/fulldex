@@ -39,6 +39,7 @@ edit('linux/libretro-ds/companion_ui.cpp', [
     ('  Companion::CpuBoost,\n  Companion::Layout', '  Companion::CpuBoost,Companion::FollowerSettings,\n  Companion::Layout'),
     ('     row==DsCompanionUi::GameClock||row==DsCompanionUi::Season||', '     row==DsCompanionUi::GameClock||row==DsCompanionUi::Season||row==DsCompanionUi::FollowerSettings||'),
     ('  "DS 60 FPS","BATTLE ZOOM"', '  "DS 60 FPS","BATTLE ZOOM","FOLLOWER SETTINGS"'),
+    ('    case AutoRun:return game==DsGame::Unsupported?\"N/A\":autoRun?\"ON\":\"OFF\";', '    case AutoRun:return hasFollowerSettings?\"OFF (FOLLOWER)\":game==DsGame::Unsupported?\"N/A\":autoRun?\"ON\":\"OFF\";'),
     ('    case SpeedOptions:case DisplayOptions:case Tweaks:return "EDIT";', '    case FollowerSettings:return hasFollowerSettings?"OPEN":"N/A";\n    case SpeedOptions:case DisplayOptions:case Tweaks:return "EDIT";'),
     ('    if(row==Aspect && !hasExpand)continue;', '    if(row==FollowerSettings && !hasFollowerSettings)continue;\n    if(row==Aspect && !hasExpand)continue;'),
     ('    if(filtering && !row_key(row))continue;', '    if(filtering && !row_key(row) && row!=FollowerSettings)continue;'),
@@ -55,6 +56,7 @@ edit('libretro/n3ds/pk_n3ds_core.cpp', [
     ('    host.vulkan = vulkan;', '    host.vulkan = vulkan;\n    host.followerEnabled = Settings::values.plugin_loader_enabled.GetValue();'),
 ])
 edit('libretro/n3ds/pk_n3ds_overlay.cpp', [
+    ('    if (shell.autoRun && field && sticks &&', '    if (shell.autoRun && !host.followerEnabled && field && sticks &&'),
     ('int64_t pixZUntil = 0;', 'int64_t pixZUntil = 0;\nint pixFollowerMenuFrames = 0;'),
     ('    shell.set_game(known ? DsGame::N3ds : DsGame::Unsupported);', '''    shell.hasFollowerSettings = known && host.followerEnabled;
     shell.followerSettingsRequested = false;

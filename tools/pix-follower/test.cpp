@@ -22,6 +22,12 @@ int main() {
     assert(PixFollower::same_file(source, target));
     const auto settings = folder / PixFollower::settings_filename;
     assert(PixFollower::same_file(preset, settings));
+    const auto old_preset = root / "Gen7FieldFollower-v7-fast.cfg";
+    std::ofstream(old_preset, std::ios::binary) << "old fast preset";
+    fs::copy_file(old_preset, settings, fs::copy_options::overwrite_existing);
+    assert(PixFollower::prepare(save, source, error));
+    assert(PixFollower::same_file(preset, settings));
+    assert(PixFollower::same_file(old_preset, folder / "Gen7FieldFollower-v7-fast.cfg.bak"));
     std::ofstream(settings, std::ios::binary | std::ios::trunc) << "custom settings";
     assert(PixFollower::prepare(save, source, error));
     assert(!PixFollower::same_file(preset, settings));

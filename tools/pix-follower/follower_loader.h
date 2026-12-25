@@ -51,6 +51,15 @@ inline bool prepare(const fs::path& save, const fs::path& source, std::string& e
     const auto settings = folder / settings_filename;
     const bool configured = fs::exists(settings, ec);
     if (ec) { error = "Cannot inspect follower settings: " + ec.message(); return false; }
+    const auto previous_preset = source.parent_path() / "Gen7FieldFollower-v7-fast.cfg";
+    if (configured && same_file(previous_preset, settings) && fs::is_regular_file(preset, ec)) {
+        const auto backup = folder / "Gen7FieldFollower-v7-fast.cfg.bak";
+        if (!fs::exists(backup, ec) && !ec) {
+            fs::copy_file(settings, backup, fs::copy_options::none, ec);
+            if (!ec) fs::copy_file(preset, settings, fs::copy_options::overwrite_existing, ec);
+            if (ec) { error = "Cannot update follower preset: " + ec.message(); return false; }
+        }
+    }
     if (!configured && fs::is_regular_file(preset, ec)) {
         if (!fs::copy_file(preset, settings, fs::copy_options::none, ec)) {
             error = "Cannot install follower settings: " + ec.message(); return false;

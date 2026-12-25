@@ -8,6 +8,8 @@ In Steam, add `--followers` to the shortcut's launch options for the first test.
 
 The original plugin is unmodified. No game or ROM assets are distributed. The user's Sweltering Sun ROM stays local. Testing this particular ROM and the Steam Deck frontend is still required.
 
-## Faster follower preset
+## Controller and movement preset
 
-First-time follower launches install the tuned settings automatically: Trail delay 4 frames, Start running 80.0, Run speed 90.0 and Catch-up boost 5.0. Dynamic Follower is disabled by default to avoid performance-related disappearing during exploration. Scripted scenes and field transitions can still temporarily hide the follower. Existing follower settings are retained. To apply this preset to a prior v7 install, close the game, back up the file named `Gen7FieldFollower.cfg` in the Ultra Sun plugin folder, then copy the bundled preset there. The menu can still be used to adjust these settings or reset behavior defaults. The faster preset has a valid version-10 configuration checksum, but needs gameplay testing at the new speeds.
+With follower mode enabled, PokeDaisy Auto-Run is suspended to prevent it from injecting B when the D-pad is pressed in the native settings menu. Hold the physical B button while moving to run. Use the directional pad to navigate and A to select. Save in Pokémon itself and disable Resume Games in the APP settings before launching follower mode, because older emulator states can restore a game without the plugin.
+
+The revised preset uses Trail delay 6 frames, Stop gap 35.0, Start moving 60.0, Start running 120.0, Walk speed 14.0, Run speed 45.0, Catch-up boost 2.5 and Teleport at 900.0. Dynamic Follower is off. The previous unmodified fast preset is backed up and replaced. Customized settings are retained. If the follower is stuck jumping with a customized setup, exit the game and back up the existing Gen7FieldFollower.cfg, then copy the bundled revised preset into the plugin folder. Gameplay testing on the Steam Deck is required to verify animation and speed.
