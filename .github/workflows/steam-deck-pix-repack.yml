@@ -31,6 +31,7 @@ jobs:
           (cd base && sha256sum -c SHA256SUMS.txt)
           chmod +x base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
           base/FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-extract >/dev/null
+          chmod -R a+rX squashfs-root
           test -x squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
           echo '0345866bcd5cd696a9ea9f361714d09caf270a3c152fb25fc9a600a1b32e7f2f  squashfs-root/usr/bin/pix-3ds/Gen7FieldFollower.3gx' | sha256sum -c
           cp tools/pix-follower/Gen7FieldFollower.cfg squashfs-root/usr/bin/pix-3ds/
@@ -43,6 +44,9 @@ jobs:
           chmod +x FullDex-Pix-3DS-v7-tuned-x86_64.AppImage
           ./FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-version
           sha256sum FullDex-Pix-3DS-v7-tuned-x86_64.AppImage > SHA256SUMS.txt
+          mkdir verify
+          (cd verify && ../FullDex-Pix-3DS-v7-tuned-x86_64.AppImage --appimage-extract >/dev/null)
+          cmp Gen7FieldFollower.cfg verify/squashfs-root/usr/bin/pix-3ds/Gen7FieldFollower.cfg
       - uses: actions/upload-artifact@v4
         with:
           name: FullDex-Pix-3DS-v7-tuned
