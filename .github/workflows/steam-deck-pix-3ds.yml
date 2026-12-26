@@ -37,6 +37,8 @@ jobs:
           /tmp/touch-content
           g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix-art/test.cpp -o /tmp/battle-art
           /tmp/battle-art
+          gcc-12 -std=c11 -Wall -Wextra -Werror tools/pix-art/box_art_test.c -o /tmp/box-art
+          /tmp/box-art
           g++-12 -std=c++17 -Wall -Wextra -Werror tools/pix-follower/test.cpp -o /tmp/follower
           /tmp/follower
       - name: Fetch pinned PokeDaisy source and Linux host
@@ -54,6 +56,7 @@ jobs:
           python3 tools/pix-follower/patch.py pokedaisy-1.7.2
           python3 tools/pix-follower/menu_patch.py pokedaisy-1.7.2
           python3 tools/pix-art/scale_patch.py pokedaisy-1.7.2
+          python3 tools/pix-art/cover_patch.py pokedaisy-1.7.2
       - name: Fetch pinned Azahar and core build dependencies
         working-directory: pokedaisy-1.7.2
         run: |
@@ -97,7 +100,7 @@ jobs:
           cp build-pix-3ds/pokedaisy_3ds_libretro.so squashfs-root/usr/bin/pix-3ds/
           install -m 755 build-pix-host/pokedaisy-linux squashfs-root/usr/bin/pix-3ds/pokedaisy-linux
           cp tools/pix/adaptive_touch.h tools/pix/touch_content.h tools/pix/patch_daisy.py squashfs-root/usr/bin/pix-3ds/
-          cp tools/pix-art/battle_art.h tools/pix-art/pixel_font.h tools/pix-art/battle_scale.h tools/pix-art/scale_patch.py squashfs-root/usr/bin/pix-3ds/
+          cp tools/pix-art/battle_art.h tools/pix-art/pixel_font.h tools/pix-art/battle_scale.h tools/pix-art/scale_patch.py tools/pix-art/box_art.h tools/pix-art/cover_patch.py squashfs-root/usr/bin/pix-3ds/
           cp tools/pix-art/patch.py squashfs-root/usr/bin/pix-3ds/pix_art_patch.py
           cp tools/pix-opacity/patch.py squashfs-root/usr/bin/pix-3ds/pix_opacity_patch.py
           cp tools/pix-gen6/patch.py squashfs-root/usr/bin/pix-3ds/pix_gen6_patch.py
@@ -116,15 +119,15 @@ jobs:
           sed -i 's/^Name=.*/Name=FullDex Pix - 3DS Experimental/' squashfs-root/*.desktop
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v8-battle-scale-x86_64.AppImage
-          chmod +x FullDex-Pix-3DS-v8-battle-scale-x86_64.AppImage
-          ./FullDex-Pix-3DS-v8-battle-scale-x86_64.AppImage --appimage-version
-          sha256sum FullDex-Pix-3DS-v8-battle-scale-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root FullDex-Pix-3DS-v9-auto-covers-x86_64.AppImage
+          chmod +x FullDex-Pix-3DS-v9-auto-covers-x86_64.AppImage
+          ./FullDex-Pix-3DS-v9-auto-covers-x86_64.AppImage --appimage-version
+          sha256sum FullDex-Pix-3DS-v9-auto-covers-x86_64.AppImage > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: FullDex-Pix-3DS-v8-battle-scale
+          name: FullDex-Pix-3DS-v9-auto-covers
           path: |
-            FullDex-Pix-3DS-v8-battle-scale-x86_64.AppImage
+            FullDex-Pix-3DS-v9-auto-covers-x86_64.AppImage
             SHA256SUMS.txt
             FOLLOWER-README.md
             Gen7FieldFollower.cfg
