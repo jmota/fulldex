@@ -111,6 +111,24 @@ replace("        if (env(PD_ENV_BROS_TOUCH_CONTENT, &content) && content >= 0)\n
             if (before != brosTouch.show_secondary() && std::getenv("BROS_LAYOUT_DEBUG"))
                 std::fprintf(stderr, "[bros] smart touch: %s\\n", brosTouch.show_secondary() ? "shown" : "hidden");
         }""")
+replace("        a.sx = touch ? 400.0f / 720 : 0;\n        a.sw = touch ? 320.0f / 720 : 400.0f / 720;\n        a.sh = 1;", """        if (bros_active()) {
+            const auto native = bros_native_screen(touch);
+            a.sx = float(native.x) / 720;
+            a.sy = float(native.y) / 240;
+            a.sw = float(native.w) / 720;
+            a.sh = float(native.h) / 240;
+        } else {
+            a.sx = touch ? 400.0f / 720 : 0;
+            a.sw = touch ? 320.0f / 720 : 400.0f / 720;
+            a.sh = 1;
+        }""")
+replace("        out.touchX = (in.pointerX - placed.touch.x) * 320 / placed.touch.w;\n        out.touchY = (in.pointerY - placed.touch.y) * 240 / placed.touch.h;", """        if (bros_active()) {
+            out.touchX = bros_touch_coordinate(in.pointerX, placed.touch.x, placed.touch.w, 320);
+            out.touchY = bros_touch_coordinate(in.pointerY, placed.touch.y, placed.touch.h, 240);
+        } else {
+            out.touchX = (in.pointerX - placed.touch.x) * 320 / placed.touch.w;
+            out.touchY = (in.pointerY - placed.touch.y) * 240 / placed.touch.h;
+        }""")
 replace("    const bool inset = placed.touch.w > 0 && placed.top.w > 0 && placed.touch.w < placed.top.w;",
         """    if (bros_active() && placed.floats) {
         const int alpha = (20 + 10 * std::clamp(shell.touchOpacity, 0, 8)) * 255 / 100;

@@ -18,6 +18,15 @@ inline const char* bros_mode_name(BrosMode mode) {
 }
 struct BrosRect { int x = 0, y = 0, w = 0, h = 0; };
 struct BrosPlaces { BrosRect top, touch; bool floating = false; };
+// The two complete native screens are adjacent in Azahar's framebuffer.
+inline BrosRect bros_native_screen(bool touch) {
+    return touch ? BrosRect{400, 0, 320, 240} : BrosRect{0, 0, 400, 240};
+}
+inline int bros_touch_coordinate(int value, int origin, int extent, int nativeExtent) {
+    if (extent <= 1) return 0;
+    const double fraction = double(value - origin) / (extent - 1);
+    return int(std::lround(std::clamp(fraction, 0.0, 1.0) * (nativeExtent - 1)));
+}
 struct BrosInset { bool automatic = true; int opacity = 6, size = 1, position = 8; };
 inline BrosRect bros_box(double x, double y, double w, double h) {
     int left = int(std::lround(x)), top = int(std::lround(y));

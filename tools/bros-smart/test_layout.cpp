@@ -47,6 +47,12 @@ int main() {
                     assert(layout.touch.x >= layout.top.x && layout.touch.y >= layout.top.y);
                     assert(layout.touch.x + layout.touch.w <= layout.top.x + layout.top.w);
                     assert(layout.touch.y + layout.touch.h <= layout.top.y + layout.top.h);
+                    const auto source = bros_native_screen(true);
+                    assert(source.x == 400 && source.y == 0 && source.w == 320 && source.h == 240);
+                    assert(bros_touch_coordinate(layout.touch.x, layout.touch.x, layout.touch.w, source.w) == 0);
+                    assert(bros_touch_coordinate(layout.touch.y, layout.touch.y, layout.touch.h, source.h) == 0);
+                    assert(bros_touch_coordinate(layout.touch.x + layout.touch.w - 1, layout.touch.x, layout.touch.w, source.w) == 319);
+                    assert(bros_touch_coordinate(layout.touch.y + layout.touch.h - 1, layout.touch.y, layout.touch.h, source.h) == 239);
                 }
             }
         const auto small = bros_arrange(1280, 800, title, state, {true, 0, 0, 0});
