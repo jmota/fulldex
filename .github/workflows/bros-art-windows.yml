@@ -46,7 +46,7 @@ jobs:
           done
       - name: Cross-compile the branded Windows host
         run: |
-          cmake -G Ninja -S pokedaisy-1.7.2/windows -B build-windows-host -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release -DPOCKET_VULKAN=ON
+          cmake -G Ninja -S pokedaisy-1.7.2/windows -B build-windows-host -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release -DPOCKET_VULKAN=ON -DPD_VULKAN_INCLUDE="$PWD/pokedaisy-1.7.2/third_party/azahar/externals/vulkan-headers/include"
           cmake --build build-windows-host --target PokeDaisy --parallel 3
           file build-windows-host/PokeDaisy.exe
       - name: Wait for v3.1 core
@@ -65,7 +65,8 @@ jobs:
           (cd package && sha256sum -c SHA256SUMS.txt)
           cp build-windows-host/PokeDaisy.exe package/Bros-Made-Mod.exe
           cp build-windows-host/SDL2.dll package/
-          python3 tools/bros-art/fetch_art.py package/covers
+          for attempt in 1 2 3 4 5; do python3 tools/bros-art/fetch_art.py package/covers && break; sleep 5; done
+          test -s package/covers/00040000000D5A00.png && test -s package/covers/0004000000132700.png && test -s package/covers/00040000001B8F00.png
           cp tools/bros-art/art_host.py package/
           cp tools/bros/bros-made-mod.png package/icon.png
           cp pokedaisy-1.7.2/LICENSE pokedaisy-1.7.2/NOTICE package/
@@ -101,5 +102,6 @@ jobs:
           name: Bros-Made-Mod-v3.2-Windows-x86_64
           path: package/
           if-no-files-found: error
+
 
 
