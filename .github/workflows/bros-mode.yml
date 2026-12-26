@@ -1,4 +1,4 @@
-name: Bros. Mode Steam Deck
+name: Bros. Made Mod Steam Deck
 on:
   push:
     branches: ['bros-mode/**']
@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -13,27 +14,39 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 150
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - name: Install toolchain
+      - name: Install Linux host toolchain
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev xvfb xauth
           python3 -m pip install --upgrade 'cmake>=3.25,<4'
-      - name: Fetch source and Linux host
+      - name: Download verified Bros. Mode v1 core package
+        uses: actions/download-artifact@v4
+        with:
+          name: Bros-Mode-Steam-Deck
+          run-id: 51921298271
+          github-token: ${{ github.token }}
+          path: base
+      - name: Extract prior core
+        run: |
+          (cd base && sha256sum -c SHA256SUMS.txt)
+          chmod +x base/Bros-Mode-x86_64.AppImage
+          base/Bros-Mode-x86_64.AppImage --appimage-extract >/dev/null
+          mv squashfs-root AppDir
+          chmod -R a+rX AppDir
+          test -f AppDir/usr/bin/bros/pokedaisy_3ds_libretro.so
+      - name: Fetch and patch pinned source
         run: |
           curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
-          curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-linux-x86_64.zip -o daisy.zip
           echo '225e8009054519def8174c7412fe1852f3ea4845254d2e54027749bd3ca06823  daisy.tar.gz' | sha256sum -c
-          echo '60a68ddbc5701eb6e73a4ab28ffdf9887fb8de4ce1d71cc6e19d4a4e2eae9c5e  daisy.zip' | sha256sum -c
           tar -xzf daisy.tar.gz
-          unzip -q daisy.zip
-          python3 tools/bros/patch.py pokedaisy-1.7.2
-      - name: Fetch pinned emulation dependencies
+          python3 tools/bros/brand_host.py pokedaisy-1.7.2
+      - name: Fetch pinned host dependencies
         working-directory: pokedaisy-1.7.2
         run: |
-          for dependency in azahar armgba zlib mgba rcheevos; do
+          for dependency in armgba zlib mgba rcheevos; do
             read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
             git init -q "$path"
             git -C "$path" remote add origin "$url"
@@ -41,40 +54,55 @@ jobs:
             git -C "$path" checkout --detach FETCH_HEAD
             git -C "$path" submodule update --init --recursive --depth 1
           done
-      - name: Build Bros. Mode core
+      - name: Compile rebranded SDL launcher
         run: |
-          cmake -G Ninja -S pokedaisy-1.7.2/libretro/n3ds -B build-bros -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 -DENABLE_LTO=OFF
-          cmake --build build-bros --target pokedaisy_3ds_libretro --parallel 3
-          sh pokedaisy-1.7.2/libretro/test/check_exports.sh build-bros/pokedaisy_3ds_libretro.so
-          strip --strip-unneeded build-bros/pokedaisy_3ds_libretro.so
-          ldd build-bros/pokedaisy_3ds_libretro.so | tee core-libs.txt
-          ! grep -q 'not found' core-libs.txt
-      - name: Package independent AppImage
+          cmake -G Ninja -S pokedaisy-1.7.2/linux -B build-bros-host -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_VULKAN=ON -DCMAKE_C_COMPILER=gcc-12
+          cmake --build build-bros-host --target pokedaisy-linux --parallel 3
+          ldd build-bros-host/pokedaisy-linux | tee host-libs.txt
+          ! grep -q 'not found' host-libs.txt
+          install -m 755 build-bros-host/pokedaisy-linux AppDir/usr/bin/bros/bros-made-mod
+      - name: Verify game discovery and launcher UI
         run: |
-          mkdir -p AppDir/usr/bin
-          mv pokedaisy-linux-x86_64 AppDir/usr/bin/bros
-          cp build-bros/pokedaisy_3ds_libretro.so AppDir/usr/bin/bros/
+          export POCKET_CORE_DIR="$PWD/AppDir/usr/bin/bros"
+          export POCKET_NO_SETUP=1 POCKET_NO_SEASONAL=1 POCKET_DUAL_SCREEN=0
+          python3 tools/bros/test_catalog.py fixtures
+          AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --bros-scan | tee scan.txt
+          grep -q 'Bros. Made Mod: 3 of 3 games detected' scan.txt
+          grep -q 'Dream Team' scan.txt
+          grep -q 'Paper Jam' scan.txt
+          grep -q 'Superstar Saga' scan.txt
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --frames 15 --shot "$PWD/Bros-Made-Mod-preview.png"
+          test -s Bros-Made-Mod-preview.png
+      - name: Package standalone AppImage
+        run: |
           install -m 755 tools/bros/AppRun AppDir/AppRun
-          cp tools/bros/bros_title.h tools/bros/patch.py AppDir/usr/bin/bros/
-          cp AppDir/usr/bin/bros/icon.png AppDir/bros-mode.png
-          cat > AppDir/bros-mode.desktop <<'DESKTOP'
+          cp tools/bros/bros_catalog.h tools/bros/brand_host.py AppDir/usr/bin/bros/
+          rm -f AppDir/bros-mode.desktop AppDir/bros-mode.png AppDir/.DirIcon
+          cp tools/bros/bros-made-mod.png AppDir/bros-made-mod.png
+          cp tools/bros/bros-made-mod.png AppDir/usr/bin/bros/icon.png
+          cat > AppDir/bros-made-mod.desktop <<'DESKTOP'
           [Desktop Entry]
           Type=Application
-          Name=Bros. Mode
-          Exec=bros-mode
-          Icon=bros-mode
+          Name=Bros. Made Mod
+          Exec=bros-made-mod
+          Icon=bros-made-mod
           Categories=Game;Emulator;
           Terminal=false
           DESKTOP
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir Bros-Mode-x86_64.AppImage
-          ./Bros-Mode-x86_64.AppImage --appimage-version
-          sha256sum Bros-Mode-x86_64.AppImage > SHA256SUMS.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir Bros-Made-Mod-v2-x86_64.AppImage
+          ./Bros-Made-Mod-v2-x86_64.AppImage --appimage-version
+          sha256sum Bros-Made-Mod-v2-x86_64.AppImage > SHA256SUMS.txt
+          XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v2-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
+          grep -q 'Bros. Made Mod: 3 of 3 games detected' packaged-scan.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bros-Mode-Steam-Deck
+          name: Bros-Made-Mod-v2-Steam-Deck
           path: |
-            Bros-Mode-x86_64.AppImage
+            Bros-Made-Mod-v2-x86_64.AppImage
             SHA256SUMS.txt
+            Bros-Made-Mod-preview.png
+            scan.txt
+            packaged-scan.txt
           if-no-files-found: error

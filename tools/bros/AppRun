@@ -7,6 +7,7 @@ export POCKET_CORE_DIR="$here/usr/bin/bros"
 export POCKET_DUAL_SCREEN=0
 export POCKET_FULLSCREEN="${POCKET_FULLSCREEN:-1}"
 export POCKET_NO_SETUP=1
+export POCKET_NO_SEASONAL=1
 export PD_N3DS_OVERLAY=1
 unset PIX_FOLLOWERS PIX_FOLLOWER_PLUGIN
-exec "$POCKET_CORE_DIR/pokedaisy-linux" --data "$data" "$@" 2>>"$data/bros.log"
+exec "$POCKET_CORE_DIR/bros-made-mod" --data "$data" "$@" 2>>"$data/bros.log"
