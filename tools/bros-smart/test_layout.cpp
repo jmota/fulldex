@@ -32,7 +32,7 @@ int main() {
         assert(p.top.w == 1280 && p.top.h == 768 && p.touch.w == 0);
         state.toggle(); // R2 reveals touch even with an idle screen.
         p = bros_arrange(1280, 800, title, state);
-        assert(p.floating && p.touch.w > 0 && p.top.w == 1280 && p.top.h == 768);
+        assert(p.floating && p.touch.w == 320 && p.top.w == 1280 && p.top.h == 768);
         assert(p.touch.x + p.touch.w <= p.top.x + p.top.w);
         assert(p.touch.y + p.touch.h <= p.top.y + p.top.h);
         for (int size=0; size<9; ++size)

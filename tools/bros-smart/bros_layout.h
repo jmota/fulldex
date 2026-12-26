@@ -18,7 +18,7 @@ inline const char* bros_mode_name(BrosMode mode) {
 }
 struct BrosRect { int x = 0, y = 0, w = 0, h = 0; };
 struct BrosPlaces { BrosRect top, touch; bool floating = false; };
-struct BrosInset { bool automatic = true; int opacity = 6, size = 2, position = 8; };
+struct BrosInset { bool automatic = true; int opacity = 6, size = 1, position = 8; };
 inline BrosRect bros_box(double x, double y, double w, double h) {
     int left = int(std::lround(x)), top = int(std::lround(y));
     return {left, top, int(std::lround(x + w)) - left, int(std::lround(y + h)) - top};

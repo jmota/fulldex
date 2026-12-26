@@ -26,7 +26,7 @@ replace, save = editor("linux/libretro-ds/companion_ui.h")
 replace("    DsSmooth, BattleZoom,\n    Rows", "    DsSmooth, BattleZoom,\n    SmartTouch, TouchOpacity, TouchSize, TouchPosition,\n    Rows")
 replace("  unsigned displayRevision=0;", """  unsigned displayRevision=0;
   bool smartTouch=true;
-  int touchOpacity=6, touchSize=2, touchPosition=8;""")
+  int touchOpacity=6, touchSize=1, touchPosition=8;""")
 save()
 
 replace, save = editor("linux/libretro-ds/companion_ui.cpp")
@@ -55,7 +55,7 @@ replace("int count(int row){return row==DsCompanionUi::FfSpeed?", """int count(i
   if(row>=Companion::TouchOpacity && row<=Companion::TouchPosition)return 9;
   return row==DsCompanionUi::FfSpeed?""")
 replace("void DsCompanionUi::defaults(){", """void DsCompanionUi::defaults(){
-  smartTouch=true;touchOpacity=6;touchSize=2;touchPosition=8;""")
+  smartTouch=true;touchOpacity=6;touchSize=1;touchPosition=8;""")
 replace('      if(key=="ds_layout" && v<DS_LAYOUTS)layout=v;', '''      if(key=="bros_smart" && v<2)smartTouch=v!=0;
       if(key=="bros_opacity")touchOpacity=int(v);
       if(key=="bros_size")touchSize=int(v);
