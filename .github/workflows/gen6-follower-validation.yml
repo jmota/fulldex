@@ -1,0 +1,47 @@
+name: Gen6 follower compatibility candidates
+on:
+  workflow_dispatch:
+  push:
+    branches: ['pix/gen6-follower-validation']
+    paths:
+      - '.github/workflows/gen6-follower-validation.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: devkitpro/devkitarm:latest
+    timeout-minutes: 35
+    steps:
+      - name: Fetch pinned Gen6 Studio plugin source
+        run: |
+          git init gen6-studio-plugin
+          git -C gen6-studio-plugin remote add origin https://github.com/David-Darras/gen6-studio-plugin.git
+          git -C gen6-studio-plugin fetch --depth 1 origin 7eca0e25906cd5186951de4913caae2ef9bf4115
+          git -C gen6-studio-plugin checkout --detach FETCH_HEAD
+          test -f gen6-studio-plugin/LICENSE
+      - name: Install 3GX build tools
+        working-directory: gen6-studio-plugin
+        run: sh tools/docker/install_tools.sh
+      - name: Build Pokémon Y 1.5 candidate
+        working-directory: gen6-studio-plugin
+        run: |
+          export PATH="$DEVKITPRO/tools/bin:$PATH"
+          make GAME=Y -j4 overlay
+          mkdir -p ../candidates
+          cp gen6_studio_plugin-release.3gx ../candidates/Kujira-Y-1.5.3gx
+      - name: Build Pokémon X 1.5 candidate
+        working-directory: gen6-studio-plugin
+        run: |
+          export PATH="$DEVKITPRO/tools/bin:$PATH"
+          make GAME=X -j4 overlay
+          cp gen6_studio_plugin-release.3gx ../candidates/Kujira-X-1.5.3gx
+          cp LICENSE ../candidates/LICENSE-Gen6-Studio.txt
+          git archive --format=tar.gz --output=../candidates/gen6-studio-plugin-source.tar.gz HEAD
+          cd ../candidates
+          sha256sum *.3gx > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gen6-follower-candidates-1.5-unvalidated
+          path: candidates/
+          if-no-files-found: error
