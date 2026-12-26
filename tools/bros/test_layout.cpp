@@ -1,0 +1,69 @@
+#include "bros_layout.h"
+#include "bros_touch_content.h"
+#include <cassert>
+#include <cstdio>
+#include <vector>
+
+static void inside(const BrosRect& r, int w, int h) {
+    assert(r.x >= 0 && r.y >= 0 && r.w >= 0 && r.h >= 0);
+    assert(r.x + r.w <= w && r.y + r.h <= h);
+}
+static void aspect(const BrosRect& r, double ratio) {
+    if (r.w && r.h) assert(std::abs(r.w - ratio * r.h) < 3);
+}
+int main() {
+    // A mostly black lower screen with a small fast-forward badge stays hidden.
+    std::vector<uint32_t> pixels(720 * 240, 0xff000000);
+    for (int y = 0; y < 240; ++y)
+        for (int x = 0; x < 400; ++x) pixels[y * 720 + x] = 0xffdf4c33;
+    assert(bros_touch_content(pixels.data(), 720, 240) == 0);
+    for (int y = 8; y < 36; ++y)
+        for (int x = 682; x < 710; ++x) pixels[y * 720 + x] = 0xff0088ff;
+    assert(bros_touch_content(pixels.data(), 720, 240) == 0);
+    for (int y = 24; y < 216; ++y)
+        for (int x = 420; x < 690; ++x) pixels[y * 720 + x] = 0xffc8f2dc;
+    assert(bros_touch_content(pixels.data(), 720, 240) == 1);
+    assert(bros_touch_content(nullptr, 720, 240) == -1);
+
+    for (auto title : {BrosTitle::DreamTeam, BrosTitle::PaperJam, BrosTitle::SuperstarSaga}) {
+        BrosTouchState state;
+        state.sync(bros_mode(0, false), false);
+        auto p = bros_arrange(1280, 800, title, state);
+        assert(p.top.w == 1280 && p.top.h == 768 && p.touch.w == 0);
+        state.toggle(); // R2 reveals touch even with an idle screen.
+        p = bros_arrange(1280, 800, title, state);
+        assert(p.touch.w > 0 && p.top.w > p.touch.w);
+        state.toggle();
+        assert(bros_arrange(1280, 800, title, state).touch.w == 0);
+        for (int i=0; i<3; ++i) state.observe(true, false);
+        assert(bros_arrange(1280, 800, title, state).touch.w > 0);
+        for (int i=0; i<11; ++i) state.observe(false, false);
+        assert(state.show_secondary());
+        state.observe(false, false);
+        assert(!state.show_secondary());
+        for (int i=0; i<20; ++i) state.observe(true, true);
+        assert(!state.show_secondary()); // do not resize during touch drag.
+        for (bool swapped : {false, true}) {
+            for (int option = 0; option < BrosModeCount; ++option) {
+                state = {};
+                state.sync(bros_mode(option, false), swapped);
+                p = bros_arrange(1280, 800, title, state);
+                inside(p.top, 1280, 800); inside(p.touch, 1280, 800);
+                aspect(p.top, 5.0/3); aspect(p.touch, 4.0/3);
+                if (option == int(BrosMode::Top)) assert(p.top.w && !p.touch.w);
+                if (option == int(BrosMode::Bottom)) assert(!p.top.w && p.touch.w);
+                if (option >= int(BrosMode::Side)) assert(p.top.w && p.touch.w);
+                const bool initial = state.show_secondary();
+                state.toggle();
+                assert(state.show_secondary() != initial);
+                state.toggle();
+                assert(state.show_secondary() == initial);
+            }
+        }
+        state.sync(BrosMode::One, false); state.toggle();
+        state.sync(BrosMode::Top, false); // a menu selection clears manual override
+        assert(!state.show_secondary());
+        assert(bros_mode(int(BrosMode::Side), true) == BrosMode::One);
+        std::printf("%s: seven layouts, R2, automatic lower screen, swap and aspect verified\n", bros_name(title));
+    }
+}
