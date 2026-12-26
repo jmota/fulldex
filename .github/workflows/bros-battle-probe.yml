@@ -34,6 +34,8 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Itools/bros tools/bros-smart/test_layout.cpp -o /tmp/bros-layout-test
           /tmp/bros-layout-test | tee layout-tests.txt
+          g++ -std=c++17 -Wall -Wextra -Werror -Itools/bros tools/bros/test_code_patch.cpp -o /tmp/bros-code-patch-test
+          /tmp/bros-code-patch-test
       - name: Fetch pinned dependencies
         working-directory: pokedaisy-1.7.2
         run: |

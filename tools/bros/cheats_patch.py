@@ -8,6 +8,8 @@ root = Path(sys.argv[1])
 for directory in ("libretro/n3ds", "linux"):
     shutil.copyfile(Path(__file__).with_name("bros_cheat_group.h"), root / directory / "bros_cheat_group.h")
 
+shutil.copyfile(Path(__file__).with_name("bros_code_patch.h"), root / "libretro/n3ds/bros_code_patch.h")
+
 def editor(relative):
     path = root / relative
     source = path.read_text(encoding="utf-8")
@@ -29,12 +31,55 @@ replace("    bool vulkan = false;", """    std::function<std::vector<N3dsCheatOp
 save()
 
 replace, save = editor("libretro/n3ds/pk_n3ds_core.cpp")
-replace('#include "core/core.h"', '#include "core/core.h"\n#include "core/cheats/cheats.h"\n#include "core/cheats/cheat_base.h"\n#include "bros_title.h"\n#include "bros_cheat_group.h"')
+replace('#include "core/core.h"', '#include "core/core.h"\n#include "core/cheats/cheats.h"\n#include "core/cheats/cheat_base.h"\n#include "bros_title.h"\n#include "bros_cheat_group.h"\n#include "bros_code_patch.h"\n#include <algorithm>')
+replace("// The window, as the host tells it: pokedaisy_panel's WxH.", """bool brosCodePatchesActive = false;
+struct BrosRuntimePatch {
+    std::shared_ptr<Cheats::CheatBase> cheat;
+    BrosCodePatch patch;
+};
+std::vector<BrosRuntimePatch> brosRuntimePatches;
+
+void bros_refresh_code_patches() {
+    brosRuntimePatches.clear();
+    if (!brosCodePatchesActive) return;
+    for (const auto& cheat : azahar().CheatEngine().GetCheats())
+        for (const auto& patch : bros_code_patches(cheat->GetComments()))
+            brosRuntimePatches.push_back({cheat, patch});
+}
+
+void bros_apply_code_patches() {
+    if (brosRuntimePatches.empty()) return;
+    const auto read = [](uint32_t address, uint32_t& word) {
+        return memory(address, &word, nullptr, sizeof(word));
+    };
+    const auto write = [](uint32_t address, uint32_t word) {
+        if (!memory(address, nullptr, &word, sizeof(word))) return false;
+        azahar().InvalidateCacheRange(address, sizeof(word));
+        return true;
+    };
+    // Restore disabled modifications first. Shared words used by the selected multiplier
+    // must stay installed to avoid invalidating the same guest instruction each frame.
+    for (const auto& entry : brosRuntimePatches) {
+        if (entry.cheat->IsEnabled()) continue;
+        const bool shared = std::any_of(brosRuntimePatches.begin(), brosRuntimePatches.end(),
+                                       [&](const BrosRuntimePatch& other) {
+            return other.cheat->IsEnabled() && other.patch.address == entry.patch.address &&
+                   other.patch.replacement == entry.patch.replacement;
+        });
+        if (!shared) bros_sync_patch(entry.patch, false, read, write);
+    }
+    for (const auto& entry : brosRuntimePatches)
+        if (entry.cheat->IsEnabled()) bros_sync_patch(entry.patch, true, read, write);
+}
+
+// The window, as the host tells it: pokedaisy_panel's WxH.""")
 replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
     const BrosTitle brosGame = bros_title(info->path);
     const uint64_t titleId = brosGame == BrosTitle::DreamTeam ? 0x00040000000D5A00ULL :
         brosGame == BrosTitle::PaperJam ? 0x0004000000132700ULL :
         brosGame == BrosTitle::SuperstarSaga ? 0x00040000001B8F00ULL : 0;
+    brosCodePatchesActive = titleId != 0;
+    bros_refresh_code_patches();
     if (titleId) {
         host.listCheats = [] {
             std::vector<N3dsCheatOption> options;
@@ -52,6 +97,7 @@ replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
                         entries[i]->SetEnabled(false);
             }
             entries[index]->SetEnabled(enabled);
+            bros_apply_code_patches();
             engine.SaveCheatFile(titleId);
             std::fprintf(stderr, "[bros] cheat %zu %s = %s\\n", index,
                          entries[index]->GetName().c_str(), enabled ? "ON" : "OFF");
@@ -66,6 +112,13 @@ replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
         std::fprintf(stderr, "[bros] loaded %zu native cheats\\n",
                      azahar().CheatEngine().GetCheats().size());
     }''')
+replace("RETRO_API void retro_unload_game(void)\n{", """RETRO_API void retro_unload_game(void)
+{
+    brosRuntimePatches.clear();
+    brosCodePatchesActive = false;""")
+replace("    azahar_retro_run();\n    n3ds_overlay_frame();", """    bros_apply_code_patches();
+    azahar_retro_run();
+    n3ds_overlay_frame();""")
 save()
 
 replace, save = editor("linux/libretro-ds/companion_ui.h")
