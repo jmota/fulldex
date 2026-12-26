@@ -7,7 +7,7 @@ static inline int bros_touch_content(const uint32_t *pixels, int width, int heig
     if (!pixels || width < 720 || height < 240 ||
         (int64_t)width * 240 != (int64_t)height * 720) return -1;
     const int left = width * 5 / 9, lowerWidth = width - left;
-    int lit = 0, strong = 0;
+    int lit = 0, strong = 0, outsideBadge = 0;
     for (int y = 0; y < 24; ++y)
         for (int x = 0; x < 32; ++x) {
             uint32_t pixel = pixels[(int64_t)((2*y + 1)*height/48)*width +
@@ -17,8 +17,9 @@ static inline int bros_touch_content(const uint32_t *pixels, int width, int heig
             if (b > hi) hi = b;
             int lo = r < g ? r : g;
             if (b < lo) lo = b;
-            if (hi >= 40) ++lit;
+            if (hi >= 40) { ++lit; if (x < 24 || y >= 8) ++outsideBadge; }
             if (hi >= 95 && (hi - lo >= 25 || lo >= 125)) ++strong;
         }
-    return lit >= 55 || strong >= 26;
+    return outsideBadge >= 10 && (lit >= 55 || strong >= 26);
 }
+

@@ -30,11 +30,11 @@ struct BrosTouchState {
     BrosMode mode = BrosMode::One;
     bool swap = false, initialized = false, active = false;
     int manual = -1; // -1 follows the mode, 0 hides secondary, 1 shows secondary
-    int stableFrames = 0;
-    void sync(BrosMode newMode, bool newSwap) {
-        if (!initialized || newMode != mode || newSwap != swap) {
+    int stableFrames = 0; unsigned revision = 0;
+    void sync(BrosMode newMode, bool newSwap, unsigned newRevision = 0) {
+        if (!initialized || newMode != mode || newSwap != swap || revision != newRevision) {
             mode = newMode;
-            swap = newSwap;
+            swap = newSwap; revision = newRevision;
             manual = -1;
             initialized = true;
         }
@@ -97,3 +97,4 @@ inline BrosPlaces bros_arrange(int w, int h, BrosTitle title, const BrosTouchSta
     p.touch = bottomFirst ? first : second;
     return p;
 }
+

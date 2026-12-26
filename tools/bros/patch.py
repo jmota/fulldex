@@ -27,7 +27,7 @@ static_assert(DS_ONE == int(BrosMode::One) && DS_TOP == int(BrosMode::Top) &&
               DS_STACKED == int(BrosMode::Stacked) && DS_LARGE_SMALL == int(BrosMode::LargeSmall) &&
               DS_PIP == int(BrosMode::Pip) && DS_LAYOUTS == BrosModeCount);
 void bros_sync_layout() {
-    brosTouch.sync(bros_mode(shell.layout, shell.settings.singleScreen), shell.settings.swapScreens);
+    brosTouch.sync(bros_mode(shell.layout, shell.settings.singleScreen), shell.settings.swapScreens, shell.displayRevision);
 }''')
 replace('int canvas_h() { return shell.settings.statusBar && !companionShown ? windowH - pd_status_bar_height(windowH) : windowH; }',
         'int canvas_h() { return !bros_active() && shell.settings.statusBar && !companionShown ? windowH - pd_status_bar_height(windowH) : windowH; }')
@@ -175,3 +175,4 @@ save()
 for name in ("bros_title.h", "bros_layout.h"):
     shutil.copyfile(Path(__file__).with_name(name), root / "libretro/n3ds" / name)
 shutil.copyfile(Path(__file__).with_name("bros_touch_content.h"), root / "linux/bros_touch_content.h")
+

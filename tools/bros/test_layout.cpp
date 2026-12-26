@@ -17,8 +17,8 @@ int main() {
     for (int y = 0; y < 240; ++y)
         for (int x = 0; x < 400; ++x) pixels[y * 720 + x] = 0xffdf4c33;
     assert(bros_touch_content(pixels.data(), 720, 240) == 0);
-    for (int y = 8; y < 36; ++y)
-        for (int x = 682; x < 710; ++x) pixels[y * 720 + x] = 0xff0088ff;
+    for (int y = 8; y < 78; ++y)
+        for (int x = 646; x < 716; ++x) pixels[y * 720 + x] = 0xff0088ff;
     assert(bros_touch_content(pixels.data(), 720, 240) == 0);
     for (int y = 24; y < 216; ++y)
         for (int x = 420; x < 690; ++x) pixels[y * 720 + x] = 0xffc8f2dc;
@@ -63,7 +63,9 @@ int main() {
         state.sync(BrosMode::One, false); state.toggle();
         state.sync(BrosMode::Top, false); // a menu selection clears manual override
         assert(!state.show_secondary());
+        state.toggle(); state.sync(BrosMode::Top, false, 1); assert(!state.show_secondary());
         assert(bros_mode(int(BrosMode::Side), true) == BrosMode::One);
         std::printf("%s: seven layouts, R2, automatic lower screen, swap and aspect verified\n", bros_name(title));
     }
 }
+
