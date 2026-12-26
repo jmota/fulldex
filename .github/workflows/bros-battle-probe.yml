@@ -45,14 +45,13 @@ jobs:
             git -C "$path" checkout --detach FETCH_HEAD
             git -C "$path" submodule update --init --recursive --depth 1
           done
-      - name: Add optional guest write watch
-        run: python3 tools/bros-battle/write_watch_patch.py pokedaisy-1.7.2/third_party/azahar
       - name: Cross-compile the 3DS core for Windows
         run: |
           mkdir -p "$PWD/mxe-bin"
           ln -sf "$(command -v x86_64-w64-mingw32-gcc-ar)" "$PWD/mxe-bin/x86_64-w64-mingw32.static-gcc-ar"
           export PATH="$PWD/mxe-bin:$PATH"
           cmake -G Ninja -S pokedaisy-1.7.2/libretro/n3ds -B build-windows-core -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release -DENABLE_LTO=OFF
+          python3 tools/bros-battle/write_watch_patch.py pokedaisy-1.7.2/third_party/azahar
           cmake --build build-windows-core --target pokedaisy_3ds_libretro --parallel 3
           x86_64-w64-mingw32-strip --strip-unneeded build-windows-core/pokedaisy_3ds_libretro.dll
           file build-windows-core/pokedaisy_3ds_libretro.dll
