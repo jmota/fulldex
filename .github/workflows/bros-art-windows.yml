@@ -1,0 +1,105 @@
+name: Bros. Made Mod v3.2 Windows
+on:
+  push:
+    branches: ['bros-mode/**']
+    paths: ['tools/bros-art/**', '.github/workflows/bros-art-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Windows cross toolchain
+        run: |
+          dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-zlib-static mingw64-winpthreads-static cmake make ninja-build python3 git zip curl-minimal ca-certificates gcc-c++ file
+      - name: Fetch and patch pinned source
+        run: |
+          curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
+          echo '225e8009054519def8174c7412fe1852f3ea4845254d2e54027749bd3ca06823  daisy.tar.gz' | sha256sum -c
+          tar -xzf daisy.tar.gz
+          python3 tools/bros/brand_host.py pokedaisy-1.7.2
+          python3 tools/bros/patch.py pokedaisy-1.7.2
+          python3 tools/bros/cheats_patch.py pokedaisy-1.7.2
+          python3 tools/bros-art/art_host.py pokedaisy-1.7.2
+      - name: Verify layout behavior
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tools/bros/test_layout.cpp -o /tmp/bros-layout-test
+          /tmp/bros-layout-test | tee layout-tests.txt
+      - name: Fetch pinned dependencies
+        working-directory: pokedaisy-1.7.2
+        run: |
+          for dependency in azahar armgba zlib mgba rcheevos; do
+            read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
+            git init -q "$path"
+            git -C "$path" remote add origin "$url"
+            git -C "$path" fetch --depth 1 origin "$revision"
+            git -C "$path" checkout --detach FETCH_HEAD
+            git -C "$path" submodule update --init --recursive --depth 1
+          done
+      - name: Cross-compile the branded Windows host
+        run: |
+          cmake -G Ninja -S pokedaisy-1.7.2/windows -B build-windows-host -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release -DPOCKET_VULKAN=ON
+          cmake --build build-windows-host --target PokeDaisy --parallel 3
+          file build-windows-host/PokeDaisy.exe
+      - name: Wait for v3.1 core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/bros-art/wait_build.py 51937250041
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bros-Made-Mod-v3.1-Windows-x86_64
+          run-id: 51937250041
+          github-token: ${{ github.token }}
+          path: package
+      - name: Package portable Windows test version
+        run: |
+          mkdir -p package/licenses package/data/roms
+          (cd package && sha256sum -c SHA256SUMS.txt)
+          cp build-windows-host/PokeDaisy.exe package/Bros-Made-Mod.exe
+          cp build-windows-host/SDL2.dll package/
+          python3 tools/bros-art/fetch_art.py package/covers
+          cp tools/bros-art/art_host.py package/
+          cp tools/bros/bros-made-mod.png package/icon.png
+          cp pokedaisy-1.7.2/LICENSE pokedaisy-1.7.2/NOTICE package/
+          cp pokedaisy-1.7.2/third_party/azahar/license.txt package/licenses/Azahar-GPL.txt
+          cp tools/bros/*.h tools/bros/*patch.py package/
+          mingw=/usr/x86_64-w64-mingw32/sys-root/mingw/bin
+          for pass in 1 2 3 4; do
+            for f in package/*.exe package/*.dll; do
+              while IFS= read -r dll; do
+                candidate=$(find "$mingw" -maxdepth 1 -iname "$dll" -print -quit)
+                if [ -n "$candidate" ] && [ ! -f "package/$(basename "$candidate")" ]; then cp "$candidate" package/; fi
+              done < <(x86_64-w64-mingw32-objdump -p "$f" | sed -n 's/.*DLL Name: //p')
+            done
+          done
+          for f in package/*.exe package/*.dll; do
+            echo "=== $(basename "$f")"
+            x86_64-w64-mingw32-objdump -p "$f" | sed -n 's/.*DLL Name: //p'
+          done > package/runtime-imports.txt
+          cp layout-tests.txt package/
+          cat > package/Launch-Bros-Made-Mod.cmd <<'LAUNCH'
+          @echo off
+          setlocal
+          cd /d "%~dp0"
+          set POCKET_NO_SETUP=1
+          set POCKET_NO_SEASONAL=1
+          set POCKET_DUAL_SCREEN=0
+          set PD_N3DS_OVERLAY=1
+          Bros-Made-Mod.exe --data "%~dp0data" %*
+          LAUNCH
+          (cd package && sha256sum *.exe *.dll > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bros-Made-Mod-v3.2-Windows-x86_64
+          path: package/
+          if-no-files-found: error
+
+
