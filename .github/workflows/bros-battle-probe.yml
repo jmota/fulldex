@@ -1,0 +1,67 @@
+name: Bros. Made Mod Battle Probe Windows
+on:
+  push:
+    branches: ['bros-mode/**']
+    paths: ['tools/bros-battle/**', '.github/workflows/bros-battle-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    container: fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Windows cross toolchain
+        run: |
+          dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-zlib-static mingw64-winpthreads-static cmake make ninja-build python3 git zip curl-minimal ca-certificates gcc-c++ file
+      - name: Fetch and patch pinned source
+        run: |
+          curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
+          echo '225e8009054519def8174c7412fe1852f3ea4845254d2e54027749bd3ca06823  daisy.tar.gz' | sha256sum -c
+          tar -xzf daisy.tar.gz
+          python3 tools/bros/brand_host.py pokedaisy-1.7.2
+          python3 tools/bros/patch.py pokedaisy-1.7.2
+          python3 tools/bros/cheats_patch.py pokedaisy-1.7.2
+          python3 tools/bros-art/art_host.py pokedaisy-1.7.2
+          python3 tools/bros-smart/smart_patch.py pokedaisy-1.7.2
+          python3 tools/bros-battle/probe_patch.py pokedaisy-1.7.2
+      - name: Verify layout behavior
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -Itools/bros tools/bros-smart/test_layout.cpp -o /tmp/bros-layout-test
+          /tmp/bros-layout-test | tee layout-tests.txt
+      - name: Fetch pinned dependencies
+        working-directory: pokedaisy-1.7.2
+        run: |
+          for dependency in azahar armgba zlib mgba rcheevos; do
+            read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
+            git init -q "$path"
+            git -C "$path" remote add origin "$url"
+            git -C "$path" fetch --depth 1 origin "$revision"
+            git -C "$path" checkout --detach FETCH_HEAD
+            git -C "$path" submodule update --init --recursive --depth 1
+          done
+      - name: Cross-compile the 3DS core for Windows
+        run: |
+          mkdir -p "$PWD/mxe-bin"
+          ln -sf "$(command -v x86_64-w64-mingw32-gcc-ar)" "$PWD/mxe-bin/x86_64-w64-mingw32.static-gcc-ar"
+          export PATH="$PWD/mxe-bin:$PATH"
+          cmake -G Ninja -S pokedaisy-1.7.2/libretro/n3ds -B build-windows-core -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release -DENABLE_LTO=OFF
+          cmake --build build-windows-core --target pokedaisy_3ds_libretro --parallel 3
+          x86_64-w64-mingw32-strip --strip-unneeded build-windows-core/pokedaisy_3ds_libretro.dll
+          file build-windows-core/pokedaisy_3ds_libretro.dll
+      - name: Record probe hash
+        run: |
+          sha256sum build-windows-core/pokedaisy_3ds_libretro.dll > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bros-Battle-Probe-Windows
+          path: |
+            build-windows-core/pokedaisy_3ds_libretro.dll
+            SHA256SUMS.txt
+            tools/bros-battle/probe_patch.py
+          if-no-files-found: error
