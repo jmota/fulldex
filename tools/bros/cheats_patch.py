@@ -38,16 +38,24 @@ struct BrosRuntimePatch {
     BrosCodePatch patch;
 };
 std::vector<BrosRuntimePatch> brosRuntimePatches;
+size_t brosPatchCheatCount = 0;
 
 void bros_refresh_code_patches() {
     brosRuntimePatches.clear();
+    brosPatchCheatCount = 0;
     if (!brosCodePatchesActive) return;
-    for (const auto& cheat : azahar().CheatEngine().GetCheats())
+    const auto cheats = azahar().CheatEngine().GetCheats();
+    brosPatchCheatCount = cheats.size();
+    for (const auto& cheat : cheats)
         for (const auto& patch : bros_code_patches(cheat->GetComments()))
             brosRuntimePatches.push_back({cheat, patch});
 }
 
 void bros_apply_code_patches() {
+    if (!brosCodePatchesActive || !azahar().IsPoweredOn()) return;
+    // The native cheat list can become available after retro_load_game returns.
+    if (azahar().CheatEngine().GetCheats().size() != brosPatchCheatCount)
+        bros_refresh_code_patches();
     if (brosRuntimePatches.empty()) return;
     const auto read = [](uint32_t address, uint32_t& word) {
         return memory(address, &word, nullptr, sizeof(word));
@@ -112,9 +120,17 @@ replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
         std::fprintf(stderr, "[bros] loaded %zu native cheats\\n",
                      azahar().CheatEngine().GetCheats().size());
     }''')
+replace("    if (!azahar_retro_unserialize(data, size)) return false;", """    if (!azahar_retro_unserialize(data, size)) return false;
+    bros_refresh_code_patches();""")
+replace("    host.loadState = [](const std::vector<uint8_t>& in) { return azahar_retro_unserialize(in.data(), in.size()); };", """    host.loadState = [](const std::vector<uint8_t>& in) {
+        const bool success = azahar_retro_unserialize(in.data(), in.size());
+        if (success) bros_refresh_code_patches();
+        return success;
+    };""")
 replace("RETRO_API void retro_unload_game(void)\n{", """RETRO_API void retro_unload_game(void)
 {
     brosRuntimePatches.clear();
+    brosPatchCheatCount = 0;
     brosCodePatchesActive = false;""")
 replace("    azahar_retro_run();\n    n3ds_overlay_frame();", """    bros_apply_code_patches();
     azahar_retro_run();
