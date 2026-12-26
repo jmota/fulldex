@@ -22,18 +22,18 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev xvfb xauth
           python3 -m pip install --upgrade 'cmake>=3.25,<4'
-      - name: Download verified Bros. Made Mod v2 package
+      - name: Download verified Bros. Made Mod v3 package
         uses: actions/download-artifact@v4
         with:
-          name: Bros-Made-Mod-v2-Steam-Deck
-          run-id: 51929124232
+          name: Bros-Made-Mod-v3-Steam-Deck
+          run-id: 51933013609
           github-token: ${{ github.token }}
           path: base
       - name: Extract prior core
         run: |
           (cd base && sha256sum -c SHA256SUMS.txt)
-          chmod +x base/Bros-Made-Mod-v2-x86_64.AppImage
-          base/Bros-Made-Mod-v2-x86_64.AppImage --appimage-extract >/dev/null
+          chmod +x base/Bros-Made-Mod-v3-x86_64.AppImage
+          base/Bros-Made-Mod-v3-x86_64.AppImage --appimage-extract >/dev/null
           mv squashfs-root AppDir
           chmod -R a+rX AppDir
           test -f AppDir/usr/bin/bros/pokedaisy_3ds_libretro.so
@@ -44,6 +44,7 @@ jobs:
           tar -xzf daisy.tar.gz
           python3 tools/bros/brand_host.py pokedaisy-1.7.2
           python3 tools/bros/patch.py pokedaisy-1.7.2
+          python3 tools/bros/cheats_patch.py pokedaisy-1.7.2
       - name: Fetch pinned host dependencies
         working-directory: pokedaisy-1.7.2
         run: |
@@ -87,10 +88,15 @@ jobs:
           grep -q 'Superstar Saga' scan.txt
           SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --frames 15 --shot "$PWD/Bros-Made-Mod-preview.png"
           test -s Bros-Made-Mod-preview.png
+          mkdir -p fixtures/saves/Azahar/cheats
+          printf '[Test recovery]\n*synthetic only\n20000000 00000001\n' > fixtures/saves/Azahar/cheats/00040000000D5A00.txt
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 POCKET_KEYS='5:b,9:down,13:down,17:a,22:a' AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --frames 35 --shot "$PWD/Bros-Cheats-preview.png"
+          grep -q '^\*citra_enabled$' fixtures/saves/Azahar/cheats/00040000000D5A00.txt
+          grep -q '^20000000 00000001$' fixtures/saves/Azahar/cheats/00040000000D5A00.txt
       - name: Package standalone AppImage
         run: |
           install -m 755 tools/bros/AppRun AppDir/AppRun
-          cp tools/bros/bros_catalog.h tools/bros/brand_host.py tools/bros/patch.py tools/bros/bros_layout.h tools/bros/bros_touch_content.h AppDir/usr/bin/bros/
+          cp tools/bros/bros_catalog.h tools/bros/brand_host.py tools/bros/patch.py tools/bros/cheats_patch.py tools/bros/bros_layout.h tools/bros/bros_touch_content.h AppDir/usr/bin/bros/
           rm -f AppDir/bros-mode.desktop AppDir/bros-mode.png AppDir/.DirIcon
           cp tools/bros/bros-made-mod.png AppDir/bros-made-mod.png
           cp tools/bros/bros-made-mod.png AppDir/usr/bin/bros/icon.png
@@ -105,19 +111,20 @@ jobs:
           DESKTOP
           curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
           chmod +x appimagetool
-          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir Bros-Made-Mod-v3-x86_64.AppImage
-          ./Bros-Made-Mod-v3-x86_64.AppImage --appimage-version
-          sha256sum Bros-Made-Mod-v3-x86_64.AppImage > SHA256SUMS.txt
-          XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir Bros-Made-Mod-v3.1-x86_64.AppImage
+          ./Bros-Made-Mod-v3.1-x86_64.AppImage --appimage-version
+          sha256sum Bros-Made-Mod-v3.1-x86_64.AppImage > SHA256SUMS.txt
+          XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.1-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
           grep -q 'Bros. Made Mod: 3 of 3 games detected' packaged-scan.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bros-Made-Mod-v3-Steam-Deck
+          name: Bros-Made-Mod-v3.1-Steam-Deck
           path: |
-            Bros-Made-Mod-v3-x86_64.AppImage
+            Bros-Made-Mod-v3.1-x86_64.AppImage
             SHA256SUMS.txt
             Bros-Made-Mod-preview.png
             scan.txt
             packaged-scan.txt
             layout-tests.txt
+            Bros-Cheats-preview.png
           if-no-files-found: error
