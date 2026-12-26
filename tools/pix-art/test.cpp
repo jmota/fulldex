@@ -24,8 +24,25 @@ void pd_text_fit(pd_canvas*,int,int,int,const char*,uint32_t,uint32_t) {}
 
 #include "battle_art.h"
 #include "pixel_font.h"
+#include "battle_scale.h"
 
 int main() {
+    // All slider steps keep scaled pixels and hit boxes aligned, including odd canvas dimensions.
+    for (int index = 0; index < PixBattleScale::count; ++index) {
+        const int scale = PixBattleScale::percent(index);
+        const int physical = 641;
+        const int logical = PixBattleScale::logical_size(physical, scale);
+        const int left = logical - 150, right = logical - 6;
+        const int a = PixBattleScale::edge(left, physical, logical, scale);
+        const int b = PixBattleScale::edge(right, physical, logical, scale);
+        for (int x = 0; x < physical; ++x) {
+            const int source = PixBattleScale::source_at(x, physical, logical, scale);
+            assert(source >= 0 && source < logical);
+            assert((source >= left && source < right) == (x >= a && x < b));
+        }
+    }
+    assert(PixBattleScale::percent(PixBattleScale::default_index) == 120);
+    assert(PixBattleScale::fitted(160, 320, 200, 240, 140) == 133);
     constexpr int width = 200, height = 180;
     std::vector<uint32_t> pixels(width*height,0);
     pd_canvas canvas{width,height,pixels.data()};
