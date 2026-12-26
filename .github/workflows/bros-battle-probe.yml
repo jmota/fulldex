@@ -45,6 +45,8 @@ jobs:
             git -C "$path" checkout --detach FETCH_HEAD
             git -C "$path" submodule update --init --recursive --depth 1
           done
+      - name: Add optional guest write watch
+        run: python3 tools/bros-battle/write_watch_patch.py pokedaisy-1.7.2/third_party/azahar
       - name: Cross-compile the 3DS core for Windows
         run: |
           mkdir -p "$PWD/mxe-bin"

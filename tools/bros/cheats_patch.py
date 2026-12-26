@@ -1,9 +1,12 @@
 """Add the native Azahar cheat list to the Bros. Made Mod menu."""
 from pathlib import Path
 import struct
+import shutil
 import sys
 
 root = Path(sys.argv[1])
+for directory in ("libretro/n3ds", "linux"):
+    shutil.copyfile(Path(__file__).with_name("bros_cheat_group.h"), root / directory / "bros_cheat_group.h")
 
 def editor(relative):
     path = root / relative
@@ -26,7 +29,7 @@ replace("    bool vulkan = false;", """    std::function<std::vector<N3dsCheatOp
 save()
 
 replace, save = editor("libretro/n3ds/pk_n3ds_core.cpp")
-replace('#include "core/core.h"', '#include "core/core.h"\n#include "core/cheats/cheats.h"\n#include "core/cheats/cheat_base.h"\n#include "bros_title.h"')
+replace('#include "core/core.h"', '#include "core/core.h"\n#include "core/cheats/cheats.h"\n#include "core/cheats/cheat_base.h"\n#include "bros_title.h"\n#include "bros_cheat_group.h"')
 replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
     const BrosTitle brosGame = bros_title(info->path);
     const uint64_t titleId = brosGame == BrosTitle::DreamTeam ? 0x00040000000D5A00ULL :
@@ -43,6 +46,11 @@ replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
             auto& engine = azahar().CheatEngine();
             auto entries = engine.GetCheats();
             if (index >= entries.size()) return false;
+            if (enabled && bros_exp_multiplier(entries[index]->GetName().c_str())) {
+                for (size_t i = 0; i < entries.size(); ++i)
+                    if (i != index && bros_exp_multiplier(entries[i]->GetName().c_str()))
+                        entries[i]->SetEnabled(false);
+            }
             entries[index]->SetEnabled(enabled);
             engine.SaveCheatFile(titleId);
             std::fprintf(stderr, "[bros] cheat %zu %s = %s\\n", index,
@@ -176,6 +184,7 @@ if rc.exists():
 
 # The launcher's B > CHEATS also uses Azahar's actual title-ID file.
 replace, save = editor("linux/library.c")
+replace('#include "library.h"', '#include "library.h"\n#include "bros_cheat_group.h"')
 replace('static int cheatCount, cheatCursor, cheatScroll;', 'static int cheatCount, cheatCursor, cheatScroll;\nstatic bool nativeCheats, nativeCheatsWritable;')
 replace('static void cheats_load(int gi) {\n  cheatCount', '''static void native_cheats_load(int slot) {
   static const char *const ids[] = {"00040000000D5A00", "0004000000132700", "00040000001B8F00"};
@@ -258,7 +267,12 @@ static void cheats_flip(void) {
       look_save();
     }
   } else if (cheatCursor < cheatCount) {
-    cheats[cheatCursor].on = !cheats[cheatCursor].on;
+    bool enable = !cheats[cheatCursor].on;
+    if (nativeCheats && enable && bros_exp_multiplier(cheats[cheatCursor].name)) {
+      for (int i = 0; i < cheatCount; ++i)
+        if (i != cheatCursor && bros_exp_multiplier(cheats[i].name)) cheats[i].on = false;
+    }
+    cheats[cheatCursor].on = enable;
     if (!cheats_save()) say("Couldn't write the cheat file");
   }
 }
