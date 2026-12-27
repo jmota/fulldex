@@ -22,6 +22,7 @@ jobs:
           (cd base && sha256sum -c SHA256SUMS.txt)
           chmod +x base/Bros-Made-Mod-v3.6-x86_64.AppImage
           base/Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-extract >/dev/null
+          chmod -R a+rX squashfs-root
           cp -a tools/bros-pack/. squashfs-root/usr/share/bros-made-mod/
           chmod +x squashfs-root/usr/share/bros-made-mod/install-once.sh
           cp -a tools/bros-pack mod-pack
