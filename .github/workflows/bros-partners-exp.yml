@@ -23,7 +23,7 @@ jobs:
           tar -xzf daisy.tar.gz
           python3 tools/bros-battle/partners_exp_patch.py pokedaisy-1.7.2
           cd pokedaisy-1.7.2
-          for dependency in melonds zlib; do
+          for dependency in azahar armgba zlib mgba rcheevos melonds; do
             read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
             git init -q "$path"
             git -C "$path" remote add origin "$url"
