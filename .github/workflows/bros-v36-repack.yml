@@ -1,0 +1,49 @@
+name: Bros. Made Mod Four-Game Repack
+on:
+  push:
+    branches: ['bros-deck-v3.6-test']
+    paths: ['.github/workflows/bros-v36-repack.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repack:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bros-Made-Mod-v3.6-Steam-Deck
+          run-id: 52169747288
+          github-token: ${{ github.token }}
+          path: base
+      - name: Verify and update the cheat pack
+        run: |
+          (cd base && sha256sum -c SHA256SUMS.txt)
+          chmod +x base/Bros-Made-Mod-v3.6-x86_64.AppImage
+          base/Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-extract >/dev/null
+          cp -a tools/bros-pack/. squashfs-root/usr/share/bros-made-mod/
+          chmod +x squashfs-root/usr/share/bros-made-mod/install-once.sh
+          cp -a tools/bros-pack mod-pack
+          cp tools/bros-pack/README.md README.md
+          curl --retry 3 -fsSL https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -o appimagetool
+          chmod +x appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream squashfs-root Bros-Made-Mod-v3.6-x86_64.AppImage
+          python3 tools/bros/test_catalog.py fixtures
+          XDG_DATA_HOME="$PWD/isolated" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
+          grep -q '4 of 4 games detected' packaged-scan.txt
+          cmp mod-pack/cheats/3184fbc4.cheats fixtures/saves/pokedaisy/cheats/3184fbc4.cheats
+          test "$(grep -c '^!disabled$' mod-pack/cheats/3184fbc4.cheats)" -eq 3
+          echo 'Four-title discovery and disabled DS cheat installation: PASS' > package-tests.txt
+          { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md packaged-scan.txt package-tests.txt; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bros-Made-Mod-v3.6-Four-Game-Test
+          path: |
+            Bros-Made-Mod-v3.6-x86_64.AppImage
+            README.md
+            packaged-scan.txt
+            package-tests.txt
+            SHA256SUMS.txt
+            mod-pack/
+          if-no-files-found: error
