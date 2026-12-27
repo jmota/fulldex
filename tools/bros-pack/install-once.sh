@@ -3,10 +3,10 @@
 set -eu
 source=$1
 root=$2
-version=v3.5-deck-test
+version=v3.6-deck-test
 cheats="$root/saves/Azahar/cheats"
 marker="$root/.bros-cheats-$version"
-mkdir -p "$cheats"
+mkdir -p "$cheats" "$root/saves/pokedaisy/cheats"
 [ ! -e "$marker" ] || exit 0
 
 # Verify the complete source pack before changing the user's cheat files.
@@ -39,6 +39,15 @@ for title in 00040000000D5A00 0004000000132700 00040000001B8F00; do
     mv -f -- "$pending" "$cheats/$file"
     pending=''
 done
+# Install the European DS pack separately; preserve any existing user-authored file.
+ds="$root/saves/pokedaisy/cheats/3184fbc4.cheats"
+[ -s "$source/3184fbc4.cheats" ] || exit 1
+if [ ! -e "$ds" ]; then
+    pending=$(mktemp "$root/saves/pokedaisy/cheats/.bros-pending-XXXXXX")
+    cp -- "$source/3184fbc4.cheats" "$pending"
+    mv -f -- "$pending" "$ds"
+    pending=''
+fi
 printf '%s\n' "$version" > "$marker"
 if [ -n "$backup" ]; then
     printf 'Previous cheat files backed up in %s\n' "$backup" >&2

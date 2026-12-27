@@ -114,11 +114,11 @@ replace('  } else\n    lib_draw_logo_24(c, x + f + 1, top + (hh - 24) / 2);\n  p
 replace('    static const struct { int x, y, yw, r; uint32_t day, night; } BLOBS[3] = {\n        {11, 0, 9, 23, 0xFFD2CC, 0x6A2F45}, {90, 18, 20, 20, 0xFFF0B0, 0x6A4418}, {45, 100, 5, 25, 0xD6E2FF, 0x233A7A}};', '''    static const struct { int x, y, yw, r; uint32_t day, night; } BLOBS[3] = {
         {11, 0, 9, 23, 0xFFD4CF, 0x572D38}, {90, 18, 20, 20, 0xD2F5D5, 0x235A43}, {45, 100, 5, 25, 0xFBE9C7, 0x233A4A}};''', expected=2)
 replace('static void draw_games(struct pd_canvas *c) {\n  if (!shownCount) {', '''static void draw_bros_cards(struct pd_canvas *c) {
-  static const char *const titles[BROS_COUNT] = {"Dream Team", "Paper Jam", "Superstar Saga", "Bowser's Inside Story", "Partners in Time"};
+  static const char *const titles[BROS_COUNT] = {"Dream Team", "Paper Jam", "Superstar Saga", "Partners in Time"};
   static const char *const descriptions[BROS_COUNT] = {
-    "Dream world adventure", "Mario, Luigi and Paper Mario", "Includes Bowser's Minions", "Includes Bowser Jr.'s Journey", "Nintendo DS adventure"
+    "Dream world adventure", "Mario, Luigi and Paper Mario", "Includes Bowser's Minions", "Nintendo DS adventure"
   };
-  static const uint32_t colors[BROS_COUNT] = {0x417FC1, 0xDB493F, 0x258D5B, 0xD78B29, 0x8257B8};
+  static const uint32_t colors[BROS_COUNT] = {0x417FC1, 0xDB493F, 0x258D5B, 0x8257B8};
   const int x = contentX, w = contentW;
   const int available = contentH - LEGEND_ROOM - 28 - (BROS_COUNT - 1) * GAP;
   const int height = available / BROS_COUNT;
@@ -153,7 +153,7 @@ replace('static void draw_games(struct pd_canvas *c) {\n  if (!shownCount) {', '
       hit_add(x, y, w, height, LIB_HIT_GAME, index);
   }
   pd_text_fit(c, x + 3, contentY + BROS_COUNT * (height + GAP) + 1, w - 6,
-              shownCount == BROS_COUNT ? "All five adventures detected" : "ROM folder: ~/.local/share/bros-mode/roms/",
+              shownCount == BROS_COUNT ? "All four adventures detected" : "ROM folder: ~/.local/share/bros-mode/roms/",
               pd_dark ? 0xFFFFFF : 0x30465B, pd_dark ? 0xFFFFFF : 0x30465B);
 }
 

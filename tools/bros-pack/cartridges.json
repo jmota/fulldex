@@ -22,5 +22,14 @@
     "filename": "Mario & Luigi - Superstar Saga + Bowser's Minions (USA) (En,Fr,Es)-decrypted.3ds",
     "bytes": 616869888,
     "sha256": "eb5499df54d6c96cd57e4d1c4cff4ecfa404cb6d1d106bfde24cb818f4ddcc63"
+  },
+  {
+    "title": "Partners in Time",
+    "game_code": "ARMP",
+    "revision": 0,
+    "crc32": "3184FBC4",
+    "filename": "Mario & Luigi - Partners in Time (Europe) (En,Fr,De,Es,It).nds",
+    "bytes": 67108864,
+    "sha256": "8b16b1f1f0aca4a78dae540be56a219adbde6ee3f1cd33d3f0fba777de01d6a3"
   }
 ]

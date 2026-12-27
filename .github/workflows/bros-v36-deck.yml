@@ -87,7 +87,7 @@ jobs:
           sh pokedaisy-1.7.2/libretro/test/check_exports.sh build-bros-ds/pokedaisy_ds_libretro.so
           ldd build-bros-ds/pokedaisy_ds_libretro.so | tee ds-libs.txt
           ! grep -q 'not found' ds-libs.txt
-          cp build-bros-ds/pokedaisy_ds_libretro.so AppDir/usr/bin/bros/pokedaisy_ds_melonds_libretro.so
+          cp build-bros-ds/pokedaisy_ds_libretro.so AppDir/usr/bin/bros/pokedaisy_ds_libretro.so
       - name: Compile rebranded SDL launcher
         run: |
           cmake -G Ninja -S pokedaisy-1.7.2/linux -B build-bros-host -DCMAKE_BUILD_TYPE=Release -DBUILD_LTO=OFF -DPOCKET_VULKAN=ON -DCMAKE_C_COMPILER=gcc-12
@@ -101,11 +101,10 @@ jobs:
           export POCKET_NO_SETUP=1 POCKET_NO_SEASONAL=1 POCKET_DUAL_SCREEN=0
           python3 tools/bros/test_catalog.py fixtures
           AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --bros-scan | tee scan.txt
-          grep -q 'Bros. Made Mod: 5 of 5 games detected' scan.txt
+          grep -q 'Bros. Made Mod: 4 of 4 games detected' scan.txt
           grep -q 'Dream Team' scan.txt
           grep -q 'Paper Jam' scan.txt
           grep -q 'Superstar Saga' scan.txt
-          grep -q 'Bowser' scan.txt
           grep -q 'Partners in Time' scan.txt
           SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 AppDir/usr/bin/bros/bros-made-mod --data "$PWD/fixtures" --frames 15 --shot "$PWD/Bros-Made-Mod-preview.png"
           test -s Bros-Made-Mod-preview.png
@@ -141,12 +140,13 @@ jobs:
           ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool --no-appstream AppDir Bros-Made-Mod-v3.6-x86_64.AppImage
           ./Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-version
           XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
-          grep -q 'Bros. Made Mod: 5 of 5 games detected' packaged-scan.txt
+          grep -q 'Bros. Made Mod: 4 of 4 games detected' packaged-scan.txt
           for title in 00040000000D5A00 0004000000132700 00040000001B8F00; do
             cmp "tools/bros-pack/cheats/$title.txt" "fixtures/saves/Azahar/cheats/$title.txt"
             ! grep -q '^\*citra_enabled$' "fixtures/saves/Azahar/cheats/$title.txt"
           done
-          test -f fixtures/.bros-cheats-v3.5-deck-test
+          test -f fixtures/.bros-cheats-v3.6-deck-test
+          cmp tools/bros-pack/cheats/3184fbc4.cheats fixtures/saves/pokedaisy/cheats/3184fbc4.cheats
           find fixtures/saves/Azahar/cheats -name 00040000000D5A00.txt -path '*backup*' | grep -q .
           printf '\n*fixture preference retained\n' >> fixtures/saves/Azahar/cheats/00040000000D5A00.txt
           XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan >/dev/null

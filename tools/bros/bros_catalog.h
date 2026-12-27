@@ -4,14 +4,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#define BROS_COUNT 5
+#define BROS_COUNT 4
 
 static inline const char *bros_catalog_name(int slot) {
     static const char *const names[BROS_COUNT] = {
         "Mario & Luigi: Dream Team",
         "Mario & Luigi: Paper Jam",
         "Mario & Luigi: Superstar Saga + Bowser's Minions",
-        "Mario & Luigi: Bowser's Inside Story + Bowser Jr.'s Journey",
         "Mario & Luigi: Partners in Time"
     };
     return slot >= 0 && slot < BROS_COUNT ? names[slot] : "";
@@ -31,7 +30,7 @@ static inline int bros_catalog_slot(const char *path) {
     if (ok && !memcmp(header, "MARIO&LUIGI2", 12) &&
         !memcmp(header + 0x0c, "ARMP", 4) && header[0x1e] == 0) {
         fclose(file);
-        return 4;
+        return 3;
     }
     if (ok && !memcmp(header + 0x100, "NCSD", 4)) {
         uint32_t offset = bros_read_le32(header + 0x120);
@@ -47,7 +46,6 @@ static inline int bros_catalog_slot(const char *path) {
     case 0x000d5a00: return 0;
     case 0x00132700: return 1;
     case 0x001b8f00: return 2;
-    case 0x001d1500: return 3;
     default: return -1;
     }
 }

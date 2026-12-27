@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
-enum class BrosTitle { None, DreamTeam, PaperJam, SuperstarSaga, BowsersInsideStory };
+enum class BrosTitle { None, DreamTeam, PaperJam, SuperstarSaga };
 
 inline BrosTitle bros_title(const char* path)
 {
@@ -29,7 +29,6 @@ inline BrosTitle bros_title(const char* path)
     case 0x000d5a00: return BrosTitle::DreamTeam;
     case 0x00132700: return BrosTitle::PaperJam;
     case 0x001b8f00: return BrosTitle::SuperstarSaga;
-    case 0x001d1500: return BrosTitle::BowsersInsideStory;
     default: return BrosTitle::None;
     }
 }
@@ -40,7 +39,6 @@ inline const char* bros_name(BrosTitle title)
     case BrosTitle::DreamTeam: return "Dream Team";
     case BrosTitle::PaperJam: return "Paper Jam";
     case BrosTitle::SuperstarSaga: return "Superstar Saga + Bowser's Minions";
-    case BrosTitle::BowsersInsideStory: return "Bowser's Inside Story";
     default: return "";
     }
 }

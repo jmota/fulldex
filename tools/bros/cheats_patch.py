@@ -85,8 +85,7 @@ replace('    host.vulkan = vulkan;', '''    host.vulkan = vulkan;
     const BrosTitle brosGame = bros_title(info->path);
     const uint64_t titleId = brosGame == BrosTitle::DreamTeam ? 0x00040000000D5A00ULL :
         brosGame == BrosTitle::PaperJam ? 0x0004000000132700ULL :
-        brosGame == BrosTitle::SuperstarSaga ? 0x00040000001B8F00ULL :
-        brosGame == BrosTitle::BowsersInsideStory ? 0x00040000001D1500ULL : 0;
+        brosGame == BrosTitle::SuperstarSaga ? 0x00040000001B8F00ULL : 0;
     brosCodePatchesActive = titleId != 0;
     bros_refresh_code_patches();
     if (titleId) {

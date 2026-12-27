@@ -24,7 +24,6 @@ fixture("duplicate.3ds", 0x0004000000132700, True)
 fixture("unrelated.3ds", 0x0004000000123400, True)
 (root / "Broken.3ds").write_bytes(b"short")
 
-fixture("bowser.3ds", 0x00040000001d1500, True)
 nds = bytearray(512)
 nds[:12] = b"MARIO&LUIGI2"
 nds[12:16] = b"ARMP"

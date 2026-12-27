@@ -1,11 +1,11 @@
-# Bros. Made Mod v3.5 — Steam Deck test
+# Bros. Made Mod v3.6 — Steam Deck test
 
 ## Update instructions
 
 1. Close the previous Bros. Made Mod emulator.
 2. Extract the ZIP in Steam Deck Desktop Mode. Open the AppImage properties and allow it to run as a program if necessary.
-3. Update the existing non-Steam shortcut to the new `Bros-Made-Mod-v3.5-x86_64.AppImage`, or launch it directly.
-4. Your existing `~/.local/share/bros-mode/` folder is reused. On first launch the AppImage installs its three updated cheat files, backing up conflicting previous cheat files into a `bros-mode-backup-v3.5-deck-test-*` directory under `saves/Azahar/cheats/`. New options start disabled. Later launches retain your cheat settings. Your normal game saves, ROMs, states and screen preferences remain in place.
+3. Update the existing non-Steam shortcut to the new `Bros-Made-Mod-v3.6-x86_64.AppImage`, or launch it directly.
+4. Your existing `~/.local/share/bros-mode/` folder is reused. On first launch the AppImage installs its three updated cheat files, backing up conflicting previous cheat files into a `bros-mode-backup-v3.6-deck-test-*` directory under `saves/Azahar/cheats/`. New options start disabled. Later launches retain your cheat settings. Your normal game saves, ROMs, states and screen preferences remain in place.
 
 Open Gameplay > Cheats through L2, or use L2+R2. Press A to toggle an option. For best test isolation, close and reopen a title after changing a code-patching cheat, and use only one EXP multiplier. For Paper Jam's field transformations, enable before loading a normal in-game save so its action menu is rebuilt.
 
@@ -31,3 +31,7 @@ Optional manual cheat reinstallation is available from the `mod-pack` folder wit
 ## Experimental combat commands
 
 Two optional per-game entries, Automatic Hammer Commands (test) and Automatic Jump Commands (test), are disabled by default. Hammer timing earned Excellent twice per title in isolated Windows native-core gameplay. Jump timing earned Excellent twice per title in live prototypes; native integration is experimental. Special attack unlocks, special timing, dodges and counters remain unverified. Existing cheat files are backed up during migration; review your enabled settings after updating.
+
+## Partners in Time (Europe) test integration
+
+The fourth game is supported by melonDS. CRC32 3184FBC4, game code ARMP revision 0. Fixed Coins 20000 was verified through the isolated DS save-state: control 0, enabled 20000 at guest address 0233C4A4. The bundled entry starts disabled. Enable the individual entry from the library game cheat editor and enable CHEATS in the DS gameplay settings. The other stock cheats (HP, Bros. Items and EXP) remain pending. Bowser's Inside Story was removed from this update at the user's request.
