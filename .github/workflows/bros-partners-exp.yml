@@ -1,0 +1,72 @@
+name: Bros. Made Mod Partners EXP Core
+on:
+  push:
+    branches: ['bros-deck-v3.6-test']
+    paths: ['tools/bros-battle/partners_exp_patch.py', '.github/workflows/bros-partners-exp.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: ubuntu-24.04
+    container: fedora:41@sha256:f1a3fab47bcb3c3ddf3135d5ee7ba8b7b25f2e809a47440936212a3a50957f3d
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-zlib-static mingw64-winpthreads-static cmake make ninja-build python3 git zip curl-minimal ca-certificates gcc-c++ file
+      - &source
+        name: Fetch pinned emulator source
+        run: |
+          curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
+          echo '225e8009054519def8174c7412fe1852f3ea4845254d2e54027749bd3ca06823  daisy.tar.gz' | sha256sum -c
+          tar -xzf daisy.tar.gz
+          python3 tools/bros-battle/partners_exp_patch.py pokedaisy-1.7.2
+          cd pokedaisy-1.7.2
+          for dependency in melonds zlib; do
+            read -r path url revision < <(grep "^third_party/$dependency " SUBMODULES.txt)
+            git init -q "$path"
+            git -C "$path" remote add origin "$url"
+            git -C "$path" fetch --depth 1 origin "$revision"
+            git -C "$path" checkout --detach FETCH_HEAD
+            git -C "$path" submodule update --init --recursive --depth 1
+          done
+      - name: Compile Windows DS core
+        run: |
+          cmake -G Ninja -S pokedaisy-1.7.2/windows/ds-core -B build -DCMAKE_TOOLCHAIN_FILE=/usr/share/mingw/toolchain-mingw64.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target pokedaisy_ds_libretro --parallel 3
+          cd build
+          sha256sum pokedaisy_ds_libretro.dll > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bros-Partners-EXP-Windows
+          path: |
+            build/pokedaisy_ds_libretro.dll
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+  linux:
+    runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev libarchive-dev libenet-dev libpcap-dev libgl-dev
+          python3 -m pip install --upgrade 'cmake>=3.25,<4'
+      - *source
+      - name: Compile Linux DS core
+        run: |
+          cmake -G Ninja -S pokedaisy-1.7.2/linux/ds-core -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12
+          cmake --build build --target pokedaisy_ds_libretro --parallel 3
+          cd build
+          sha256sum pokedaisy_ds_libretro.so > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Bros-Partners-EXP-Linux
+          path: |
+            build/pokedaisy_ds_libretro.so
+            build/SHA256SUMS.txt
+          if-no-files-found: error
