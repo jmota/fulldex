@@ -51,6 +51,7 @@ jobs:
           python3 tools/bros/cheats_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/auto_hammer_core_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/auto_jump_core_patch.py pokedaisy-1.7.2
+          python3 tools/bros-battle/partners_exp_patch.py pokedaisy-1.7.2
           python3 tools/bros-art/art_host.py pokedaisy-1.7.2
           python3 tools/bros-smart/smart_patch.py pokedaisy-1.7.2
       - name: Fetch pinned host dependencies
@@ -145,7 +146,7 @@ jobs:
             cmp "tools/bros-pack/cheats/$title.txt" "fixtures/saves/Azahar/cheats/$title.txt"
             ! grep -q '^\*citra_enabled$' "fixtures/saves/Azahar/cheats/$title.txt"
           done
-          test -f fixtures/.bros-cheats-v3.6-deck-test
+          test -f fixtures/.bros-cheats-v3.6-exp-test
           cmp tools/bros-pack/cheats/3184fbc4.cheats fixtures/saves/pokedaisy/cheats/3184fbc4.cheats
           find fixtures/saves/Azahar/cheats -name 00040000000D5A00.txt -path '*backup*' | grep -q .
           printf '\n*fixture preference retained\n' >> fixtures/saves/Azahar/cheats/00040000000D5A00.txt

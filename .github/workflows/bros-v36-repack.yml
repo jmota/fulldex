@@ -25,12 +25,20 @@ jobs:
           run-id: 52169747288
           github-token: ${{ github.token }}
           path: base
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bros-Partners-EXP-Linux
+          run-id: 52175855435
+          github-token: ${{ github.token }}
+          path: ds-core
       - name: Verify and update the cheat pack
         run: |
           (cd base && sha256sum -c SHA256SUMS.txt)
           chmod +x base/Bros-Made-Mod-v3.6-x86_64.AppImage
           base/Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-extract >/dev/null
           chmod -R a+rX squashfs-root
+          (cd ds-core && sha256sum -c SHA256SUMS.txt)
+          cp ds-core/pokedaisy_ds_libretro.so squashfs-root/usr/bin/bros/pokedaisy_ds_libretro.so
           cp -a tools/bros-pack/. squashfs-root/usr/share/bros-made-mod/
           chmod +x squashfs-root/usr/share/bros-made-mod/install-once.sh
           cp -a tools/bros-pack mod-pack
@@ -42,12 +50,12 @@ jobs:
           XDG_DATA_HOME="$PWD/isolated" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
           grep -q '4 of 4 games detected' packaged-scan.txt
           cmp mod-pack/cheats/3184fbc4.cheats fixtures/saves/pokedaisy/cheats/3184fbc4.cheats
-          test "$(grep -c '^!disabled$' mod-pack/cheats/3184fbc4.cheats)" -eq 3
+          test "$(grep -c '^!disabled$' mod-pack/cheats/3184fbc4.cheats)" -eq 7
           echo 'Four-title discovery and disabled DS cheat installation: PASS' > package-tests.txt
           { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md packaged-scan.txt package-tests.txt; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bros-Made-Mod-v3.6-Four-Game-Test
+          name: Bros-Made-Mod-v3.6-Four-Game-Verified
           path: |
             Bros-Made-Mod-v3.6-x86_64.AppImage
             README.md

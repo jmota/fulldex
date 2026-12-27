@@ -46,3 +46,19 @@ D2000000 00000000
 2233C4C1 00000063
 2233C4C2 00000063
 2233C4C3 00000063
+
+!disabled
+# EXP multiplier 20x
+D2000000 00000000
+
+!disabled
+# EXP multiplier 40x
+D2000000 00000000
+
+!disabled
+# EXP multiplier 60x
+D2000000 00000000
+
+!disabled
+# EXP multiplier 80x
+D2000000 00000000
