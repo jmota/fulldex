@@ -9,8 +9,16 @@ permissions:
 jobs:
   repack:
     runs-on: ubuntu-24.04
+    container: ubuntu:22.04
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: Install AppImage runtime dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates python3 libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev libarchive-dev libenet-dev libpcap-dev libgl-dev
       - uses: actions/download-artifact@v4
         with:
           name: Bros-Made-Mod-v3.6-Steam-Deck
