@@ -30,6 +30,7 @@ jobs:
           python3 tools/bros-art/art_host.py pokedaisy-1.7.2
           python3 tools/bros-smart/smart_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/auto_hammer_core_patch.py pokedaisy-1.7.2
+          python3 tools/bros-battle/auto_jump_core_patch.py pokedaisy-1.7.2
       - name: Verify layout behavior
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Itools/bros tools/bros-smart/test_layout.cpp -o /tmp/bros-layout-test
@@ -38,6 +39,8 @@ jobs:
           /tmp/bros-code-patch-test
           g++ -std=c++17 -Wall -Wextra -Werror tools/bros-battle/test_hammer_detector.cpp -o /tmp/bros-hammer-test
           /tmp/bros-hammer-test
+          g++ -std=c++17 -Wall -Wextra -Werror tools/bros-battle/test_jump_detector.cpp -o /tmp/bros-jump-test
+          /tmp/bros-jump-test
       - name: Fetch pinned dependencies
         working-directory: pokedaisy-1.7.2
         run: |
@@ -70,4 +73,5 @@ jobs:
             SHA256SUMS.txt
             tools/bros-battle/auto_hammer_core_patch.py
           if-no-files-found: error
+
 
