@@ -39,3 +39,5 @@ The fourth game is supported by melonDS. CRC32 3184FBC4, game code ARMP revision
 ## Interface update
 
 Partners in Time now uses a lower-right second-screen inset in ONE SCREEN and PICTURE IN PICTURE. Press R2 to show or hide it. The shared settings overlay uses the full page without the Pokémon companion tab bar. All four library covers are supplied from Libretro's public thumbnail archive.
+
+The four-game baseline removes legacy Pokémon gameplay options from the in-game settings. Cheats remain available in Gameplay for every supported game. Partners in Time also retains Instant Text and DS CPU Boost where offered.

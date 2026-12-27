@@ -22,25 +22,32 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y git curl ca-certificates unzip make file pkg-config gcc-12 g++-12 ninja-build python3-pip libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev glslang-tools libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev libarchive-dev libenet-dev libpcap-dev libgl-dev xvfb xauth
           python3 -m pip install --upgrade 'cmake>=3.25,<4'
-      - name: Wait for the verified v3.3 base
+      - name: Wait for the verified v3.6 UI base
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/bros-art/wait_build.py 52020860131
-      - name: Download verified Bros. Made Mod v3 package
+        run: python3 tools/bros-art/wait_build.py 52184550855
+      - name: Download verified four-game UI package
         uses: actions/download-artifact@v4
         with:
-          name: Bros-Made-Mod-v3.3-Steam-Deck
-          run-id: 52020860131
+          name: Bros-Made-Mod-v3.6-UI-Update
+          run-id: 52184550855
           github-token: ${{ github.token }}
           path: base
       - name: Extract prior core
         run: |
           (cd base && sha256sum -c SHA256SUMS.txt)
-          chmod +x base/Bros-Made-Mod-v3.3-x86_64.AppImage
-          base/Bros-Made-Mod-v3.3-x86_64.AppImage --appimage-extract >/dev/null
+          chmod +x base/Bros-Made-Mod-v3.6-x86_64.AppImage
+          base/Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-extract >/dev/null
           mv squashfs-root AppDir
           chmod -R a+rX AppDir
           test -f AppDir/usr/bin/bros/pokedaisy_3ds_libretro.so
+          (cd AppDir/usr/bin/bros/covers && sha256sum -c <<'COVERS'
+          1dbb92751161d40135bdec4789888a3cf2fd848bf82aa89f679fd08c9a1a23e3  00040000000D5A00.png
+          8a21dfe00c216d2c6e2d8d85d1a0f7549356341774ea2eec8e5dcc13726c2b29  0004000000132700.png
+          f7edff5aea02411ab1d7072d3f5e1941c8c9631ed5e5b57d7dbab57a6b2e3f44  00040000001B8F00.png
+          53f46787f337498e92701ef9de6b9b9c04d10f8a52bd3c2fa8d46d6808b6038c  ARMP.png
+          COVERS
+          )
       - name: Fetch and patch pinned source
         run: |
           curl --retry 3 -fsSL https://pokedaisy.com/dl/v1.7.2/pokedaisy-1.7.2-source.tar.gz -o daisy.tar.gz
@@ -144,6 +151,9 @@ jobs:
           ./Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-version
           XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
           grep -q 'Bros. Made Mod: 4 of 4 games detected' packaged-scan.txt
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --frames 60 --shot "$PWD/Four-Game-Library.png"
+          test -s Four-Game-Library.png
+          grep -q 'matched cover: ARMP' fixtures/bros.log
           for title in 00040000000D5A00 0004000000132700 00040000001B8F00; do
             cmp "tools/bros-pack/cheats/$title.txt" "fixtures/saves/Azahar/cheats/$title.txt"
             ! grep -q '^\*citra_enabled$' "fixtures/saves/Azahar/cheats/$title.txt"
@@ -155,7 +165,7 @@ jobs:
           XDG_DATA_HOME="$PWD/sandbox-home" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan >/dev/null
           grep -q '^\*fixture preference retained$' fixtures/saves/Azahar/cheats/00040000000D5A00.txt
           echo 'Bundled cheat install, previous-file backup, and subsequent preference retention: PASS' | tee package-tests.txt
-          { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md layout-tests.txt scan.txt packaged-scan.txt package-tests.txt Bros-Made-Mod-preview.png Bros-Cheats-preview.png; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
+          { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md layout-tests.txt scan.txt packaged-scan.txt package-tests.txt Bros-Made-Mod-preview.png Bros-Cheats-preview.png Four-Game-Library.png; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: Bros-Made-Mod-v3.6-Steam-Deck
@@ -167,7 +177,9 @@ jobs:
             packaged-scan.txt
             layout-tests.txt
             Bros-Cheats-preview.png
+            Four-Game-Library.png
             README.md
             package-tests.txt
             mod-pack/
           if-no-files-found: error
+

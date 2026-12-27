@@ -2,7 +2,7 @@ name: Bros. Made Mod Partners UI Core
 on:
   push:
     branches: ['bros-deck-v3.6-test']
-    paths: ['tools/bros-battle/partners_exp_patch.py', '.github/workflows/bros-partners-exp.yml']
+    paths: ['tools/bros-battle/partners_exp_patch.py', 'tools/bros/settings_only_patch.py', '.github/workflows/bros-partners-exp.yml']
 permissions:
   contents: read
 jobs:
@@ -72,3 +72,4 @@ jobs:
             build/pokedaisy_ds_libretro.so
             build/SHA256SUMS.txt
           if-no-files-found: error
+

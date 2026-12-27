@@ -20,6 +20,11 @@ edit('3ds/core/pd_ui.c', [
     ('void pd_ui_next_tab(struct pd_ui* ui, int dir) {', 'void pd_ui_next_tab(struct pd_ui* ui, int dir) {\n    if (ui->settingsOnly) return;'),
 ])
 edit('linux/libretro-ds/companion_ui.cpp', [
+    ('  for(const Row row:defaultOrder){', '''  const bool brosSettings = gameId.rfind("bros-",0)==0 || brosCheatsFn!=nullptr;
+  for(const Row row:defaultOrder){'''),
+    ('    if(row==Aspect && !hasExpand)continue;', '''    // Keep the Bros. cheat editor and the applicable general gameplay settings.
+    if(brosSettings && group_of(row)==GAMEPLAY && row!=Cheats && row!=InstantText && row!=CpuBoost)continue;
+    if(row==Aspect && !hasExpand)continue;'''),
     ('  frame.availableTabs=tabs_of(game);\n  if(!achievements', '''  frame.availableTabs=tabs_of(game);
   frame.settingsOnly=gameId.rfind("bros-",0)==0 || brosCheatsFn!=nullptr;
   if(frame.settingsOnly){
@@ -30,3 +35,5 @@ edit('linux/libretro-ds/companion_ui.cpp', [
   }
   if(!achievements'''),
 ])
+
+
