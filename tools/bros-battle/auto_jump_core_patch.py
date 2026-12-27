@@ -20,7 +20,8 @@ replace('BrosHammerDetector brosHammerDetector;', '''BrosHammerDetector brosHamm
 BrosJumpDetector brosJumpDetector;
 bool brosJumpEnabled = false;''')
 replace('// The window, as the host tells it: pokedaisy_panel\'s WxH.', '''void bros_apply_jump_command() {
-    if (!brosJumpEnabled || !azahar().IsPoweredOn()) return;
+    if (!azahar().IsPoweredOn()) return;
+    if (!brosJumpEnabled && !bros_command_enabled("Automatic Jump Commands (test)")) { brosJumpDetector.reset(); return; }
     using Detector = BrosJumpDetector;
     Detector::Sample sample;
     Detector::Profile profile;

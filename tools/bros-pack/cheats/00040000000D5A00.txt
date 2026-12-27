@@ -202,3 +202,11 @@ DB000000 006E7CD2
 D4000000 00000020
 D8000000 006E7CD2
 D2000000 00000000
+
+[Automatic Hammer Commands (test)]
+*Experimental live timing assist for calibrated battle states.
+D2000000 00000000
+
+[Automatic Jump Commands (test)]
+*Experimental live timing assist for calibrated battle states.
+D2000000 00000000

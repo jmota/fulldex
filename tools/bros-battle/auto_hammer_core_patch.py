@@ -29,8 +29,14 @@ BrosTitle brosActionTitle = BrosTitle::None;
 bool brosActionEnabled = false;
 BrosHammerDetector brosHammerDetector;''')
 replace('// The window, as the host tells it: pokedaisy_panel\'s WxH.', '''// Experimental action-state detector. Reads only the verified guest object.
+bool bros_command_enabled(const char* name) {
+    for (const auto& cheat : azahar().CheatEngine().GetCheats())
+        if (cheat->IsEnabled() && cheat->GetName() == name) return true;
+    return false;
+}
 void bros_apply_action_command() {
-    if (!brosActionEnabled || !azahar().IsPoweredOn()) return;
+    if (!azahar().IsPoweredOn()) return;
+    if (!brosActionEnabled && !bros_command_enabled("Automatic Hammer Commands (test)")) { brosHammerDetector.fired = false; return; }
     uint32_t address = 0;
     unsigned button = RETRO_DEVICE_ID_JOYPAD_B;
     BrosHammerProfile profile = BrosHammerProfile::SuperstarSaga;

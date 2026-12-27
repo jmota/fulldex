@@ -1,11 +1,11 @@
-# Bros. Made Mod v3.4 — Steam Deck test
+# Bros. Made Mod v3.5 — Steam Deck test
 
 ## Update instructions
 
 1. Close the previous Bros. Made Mod emulator.
 2. Extract the ZIP in Steam Deck Desktop Mode. Open the AppImage properties and allow it to run as a program if necessary.
-3. Update the existing non-Steam shortcut to the new `Bros-Made-Mod-v3.4-x86_64.AppImage`, or launch it directly.
-4. Your existing `~/.local/share/bros-mode/` folder is reused. On first launch the AppImage installs its three updated cheat files, backing up conflicting previous cheat files into a `bros-mode-backup-v3.4-deck-test-*` directory under `saves/Azahar/cheats/`. New options start disabled. Later launches retain your cheat settings. Your normal game saves, ROMs, states and screen preferences remain in place.
+3. Update the existing non-Steam shortcut to the new `Bros-Made-Mod-v3.5-x86_64.AppImage`, or launch it directly.
+4. Your existing `~/.local/share/bros-mode/` folder is reused. On first launch the AppImage installs its three updated cheat files, backing up conflicting previous cheat files into a `bros-mode-backup-v3.5-deck-test-*` directory under `saves/Azahar/cheats/`. New options start disabled. Later launches retain your cheat settings. Your normal game saves, ROMs, states and screen preferences remain in place.
 
 Open Gameplay > Cheats through L2, or use L2+R2. Press A to toggle an option. For best test isolation, close and reopen a title after changing a code-patching cheat, and use only one EXP multiplier. For Paper Jam's field transformations, enable before loading a normal in-game save so its action menu is rebuilt.
 
@@ -26,3 +26,8 @@ The optional transformation unlocks are experimental, disabled by default. Dream
 No ROMs or saves are included. The matching cartridge IDs and hashes are listed in `mod-pack/cartridges.json`. The game-specific tests used isolated Windows saves; Steam Deck gameplay testing is still pending.
 
 Optional manual cheat reinstallation is available from the `mod-pack` folder with `python3 install.py --disable-all` while the app is closed.
+
+
+## Experimental combat commands
+
+Two optional per-game entries, Automatic Hammer Commands (test) and Automatic Jump Commands (test), are disabled by default. Hammer timing earned Excellent twice per title in isolated Windows native-core gameplay. Jump timing earned Excellent twice per title in live prototypes; native integration is experimental. Special attack unlocks, special timing, dodges and counters remain unverified. Existing cheat files are backed up during migration; review your enabled settings after updating.

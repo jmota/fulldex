@@ -3,7 +3,7 @@
 set -eu
 source=$1
 root=$2
-version=v3.4-deck-test
+version=v3.5-deck-test
 cheats="$root/saves/Azahar/cheats"
 marker="$root/.bros-cheats-$version"
 mkdir -p "$cheats"
