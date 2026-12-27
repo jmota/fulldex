@@ -2,7 +2,20 @@
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 data="${XDG_DATA_HOME:-$HOME/.local/share}/bros-mode"
+# Match the host's --data override for isolated tests and portable profiles.
+expect_data=0
+for argument do
+    if [ "$expect_data" -eq 1 ]; then
+        data=$argument
+        expect_data=0
+    elif [ "$argument" = --data ]; then
+        expect_data=1
+    fi
+done
 mkdir -p "$data/roms" "$data/saves" "$data/states"
+if [ -d "$here/usr/share/bros-made-mod/cheats" ]; then
+    sh "$here/usr/share/bros-made-mod/install-once.sh" "$here/usr/share/bros-made-mod/cheats" "$data" 2>>"$data/bros.log"
+fi
 export POCKET_CORE_DIR="$here/usr/bin/bros"
 export POCKET_DUAL_SCREEN=0
 export POCKET_FULLSCREEN="${POCKET_FULLSCREEN:-1}"

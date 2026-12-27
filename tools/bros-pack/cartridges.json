@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Dream Team",
+    "title_id": "00040000000D5A00",
+    "product": "CTR-P-AYME",
+    "filename": "Mario & Luigi - Dream Team (USA) (En,Fr,Es) (Rev 1)-decrypted.3ds",
+    "bytes": 895787008,
+    "sha256": "c86252c19c3ed570253a0cf5e7f943dfef38086b68493ef74e775bbcff0cfeba"
+  },
+  {
+    "title": "Paper Jam",
+    "title_id": "0004000000132700",
+    "product": "CTR-P-AYNE",
+    "filename": "Mario & Luigi - Paper Jam (USA)-decrypted.3ds",
+    "bytes": 492908544,
+    "sha256": "2be719c67b9be460ca650259b6836b915bbd958a6e1ae5bc002bca46aaeb0dab"
+  },
+  {
+    "title": "Superstar Saga",
+    "title_id": "00040000001B8F00",
+    "product": "CTR-P-BRME",
+    "filename": "Mario & Luigi - Superstar Saga + Bowser's Minions (USA) (En,Fr,Es)-decrypted.3ds",
+    "bytes": 616869888,
+    "sha256": "eb5499df54d6c96cd57e4d1c4cff4ecfa404cb6d1d106bfde24cb818f4ddcc63"
+  }
+]
