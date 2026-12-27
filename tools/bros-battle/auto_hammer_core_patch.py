@@ -1,8 +1,7 @@
-"""Opt-in experimental in-core Superstar Saga hammer command assist.
+"""Opt-in experimental in-core hammer command assist for all three matching US titles.
 
 Apply after the standard Bros cheat patch to the pinned host source, then build
-and validate gameplay before shipping. The feature is limited to the calibrated
-Luigi hammer animation in the matching US title.
+and validate gameplay before shipping. The feature is limited to the calibrated actor and battle signatures.
 """
 from pathlib import Path
 import sys
@@ -31,10 +30,26 @@ bool brosActionEnabled = false;
 BrosHammerDetector brosHammerDetector;''')
 replace('// The window, as the host tells it: pokedaisy_panel\'s WxH.', '''// Experimental action-state detector. Reads only the verified guest object.
 void bros_apply_action_command() {
-    if (!brosActionEnabled || brosActionTitle != BrosTitle::SuperstarSaga || !azahar().IsPoweredOn()) return;
+    if (!brosActionEnabled || !azahar().IsPoweredOn()) return;
+    uint32_t address = 0;
+    unsigned button = RETRO_DEVICE_ID_JOYPAD_B;
+    BrosHammerProfile profile = BrosHammerProfile::SuperstarSaga;
+    switch (brosActionTitle) {
+    case BrosTitle::SuperstarSaga: address = 0x300D6558; break;
+    case BrosTitle::PaperJam:
+        address = 0x3009B2E8;
+        button = RETRO_DEVICE_ID_JOYPAD_Y;
+        profile = BrosHammerProfile::PaperJam;
+        break;
+    case BrosTitle::DreamTeam:
+        address = 0x1400EC80;
+        profile = BrosHammerProfile::DreamTeam;
+        break;
+    default: return;
+    }
     uint32_t object[0xB8 / 4]{};
-    if (brosHammerDetector.update(object, memory(0x300D6558, object, nullptr, sizeof(object))))
-        given.keys |= 1u << RETRO_DEVICE_ID_JOYPAD_B;
+    if (brosHammerDetector.update(object, memory(address, object, nullptr, sizeof(object)), profile))
+        given.keys |= 1u << button;
 }
 
 // The window, as the host tells it: pokedaisy_panel's WxH.''')
@@ -50,5 +65,6 @@ replace('RETRO_API void retro_unload_game(void)\n{', '''RETRO_API void retro_unl
 replace('    given = n3ds_overlay_input(in);', '''    given = n3ds_overlay_input(in);
     bros_apply_action_command();''')
 path.write_text(source, encoding='utf-8')
+
 
 
