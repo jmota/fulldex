@@ -53,6 +53,7 @@ jobs:
           python3 tools/bros-battle/auto_jump_core_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/partners_exp_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/partners_ui_patch.py pokedaisy-1.7.2
+          python3 tools/bros/settings_only_patch.py pokedaisy-1.7.2
           python3 tools/bros-art/art_host.py pokedaisy-1.7.2
           python3 tools/bros-smart/smart_patch.py pokedaisy-1.7.2
       - name: Fetch pinned host dependencies
