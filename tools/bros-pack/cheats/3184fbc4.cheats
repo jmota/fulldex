@@ -1,3 +1,9 @@
 !disabled
 # Fixed Coins 20000
 0233C4A4 00004E20
+
+!disabled
+# Infinite HP - Baby Mario (test)
+DA000000 020D1F2C
+D7000000 020D1F2E
+D2000000 00000000
