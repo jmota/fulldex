@@ -11,7 +11,7 @@ def replace(old, new):
 
 replace('  view = V_ALL; grid = false;', '  view = V_ALL;')
 replace('    if (g->console == C_DS) {\n      unsigned char h[0x160];', '''    if (!g->coverPath[0] && g->brosSlot >= 0) {
-      static const char *const ids[] = {"00040000000D5A00", "0004000000132700", "00040000001B8F00"};
+      static const char *const ids[] = {"00040000000D5A00", "0004000000132700", "00040000001B8F00", "00040000001D1500", "ARMP"};
       const char *id = ids[g->brosSlot];
       char candidate[PATH_MAX];
       snprintf(candidate, sizeof candidate, "%s/covers/%s.png", dataDir, id);
@@ -30,7 +30,7 @@ replace('    if (g->console == C_DS) {\n      unsigned char h[0x160];', '''    i
     }
     if (g->console == C_DS) {
       unsigned char h[0x160];''')
-replace('  pd_text_fit(c, x, y, w - icons, g->title, PD_LABEL, PD_LABEL_SHADOW);', '''  static const char* const shortNames[] = {"Dream Team", "Paper Jam", "Superstar Saga"};
+replace('  pd_text_fit(c, x, y, w - icons, g->title, PD_LABEL, PD_LABEL_SHADOW);', '''  static const char* const shortNames[] = {"Dream Team", "Paper Jam", "Superstar Saga", "Bowser's Inside Story", "Partners in Time"};
   const char *display = grid && g->brosSlot >= 0 && !g->custom[0] ? shortNames[g->brosSlot] : g->title;
   pd_text_fit(c, x, y, w - icons, display, PD_LABEL, PD_LABEL_SHADOW);''')
 replace('''    pd_round_rect(c, x + 19, y + (height - emblem) / 2, emblem, emblem, 7, colors[slot]);

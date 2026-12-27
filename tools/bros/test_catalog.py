@@ -23,3 +23,11 @@ fixture("third.cxi", 0x00040000001b8f00, False)
 fixture("duplicate.3ds", 0x0004000000132700, True)
 fixture("unrelated.3ds", 0x0004000000123400, True)
 (root / "Broken.3ds").write_bytes(b"short")
+
+fixture("bowser.3ds", 0x00040000001d1500, True)
+nds = bytearray(512)
+nds[:12] = b"MARIO&LUIGI2"
+nds[12:16] = b"ARMP"
+(root / "partners.nds").write_bytes(nds)
+nds[0x1e] = 1
+(root / "unsupported-revision.nds").write_bytes(nds)
