@@ -18,27 +18,25 @@ jobs:
       - name: Install AppImage runtime dependencies
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y file curl ca-certificates python3 libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev libarchive-dev libenet-dev libpcap-dev libgl-dev
+          DEBIAN_FRONTEND=noninteractive apt-get install -y file curl ca-certificates python3 libsdl2-dev libpng-dev zlib1g-dev libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxi-dev libasound2-dev libpulse-dev libudev-dev libusb-1.0-0-dev libssl-dev libdrm-dev libarchive-dev libenet-dev libpcap-dev libgl-dev xvfb xauth
+      - name: Wait for updated four-game runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/bros-art/wait_build.py 52183580230
       - uses: actions/download-artifact@v4
         with:
           name: Bros-Made-Mod-v3.6-Steam-Deck
-          run-id: 52169747288
+          run-id: 52183580230
           github-token: ${{ github.token }}
           path: base
-      - uses: actions/download-artifact@v4
-        with:
-          name: Bros-Partners-EXP-Linux
-          run-id: 52175855435
-          github-token: ${{ github.token }}
-          path: ds-core
       - name: Verify and update the cheat pack
         run: |
           (cd base && sha256sum -c SHA256SUMS.txt)
           chmod +x base/Bros-Made-Mod-v3.6-x86_64.AppImage
           base/Bros-Made-Mod-v3.6-x86_64.AppImage --appimage-extract >/dev/null
           chmod -R a+rX squashfs-root
-          (cd ds-core && sha256sum -c SHA256SUMS.txt)
-          cp ds-core/pokedaisy_ds_libretro.so squashfs-root/usr/bin/bros/pokedaisy_ds_libretro.so
+          python3 tools/bros-art/fetch_art.py squashfs-root/usr/bin/bros/covers
+          test -s squashfs-root/usr/bin/bros/covers/ARMP.png
           cp -a tools/bros-pack/. squashfs-root/usr/share/bros-made-mod/
           chmod +x squashfs-root/usr/share/bros-made-mod/install-once.sh
           cp -a tools/bros-pack mod-pack
@@ -49,16 +47,20 @@ jobs:
           python3 tools/bros/test_catalog.py fixtures
           XDG_DATA_HOME="$PWD/isolated" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --bros-scan | tee packaged-scan.txt
           grep -q '4 of 4 games detected' packaged-scan.txt
+          SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' env POCKET_WINDOW=1280x800 XDG_DATA_HOME="$PWD/isolated" APPIMAGE_EXTRACT_AND_RUN=1 ./Bros-Made-Mod-v3.6-x86_64.AppImage --data "$PWD/fixtures" --frames 60 --shot "$PWD/Four-Game-Library.png"
+          test -s Four-Game-Library.png
+          grep -q 'matched cover: ARMP' fixtures/bros.log
           cmp mod-pack/cheats/3184fbc4.cheats fixtures/saves/pokedaisy/cheats/3184fbc4.cheats
           test "$(grep -c '^!disabled$' mod-pack/cheats/3184fbc4.cheats)" -eq 7
           echo 'Four-title discovery and disabled DS cheat installation: PASS' > package-tests.txt
-          { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md packaged-scan.txt package-tests.txt; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
+          { sha256sum Bros-Made-Mod-v3.6-x86_64.AppImage README.md packaged-scan.txt package-tests.txt Four-Game-Library.png; find mod-pack -type f -print0 | sort -z | xargs -0 sha256sum; } > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Bros-Made-Mod-v3.6-Four-Game-Verified
+          name: Bros-Made-Mod-v3.6-UI-Update
           path: |
             Bros-Made-Mod-v3.6-x86_64.AppImage
             README.md
+            Four-Game-Library.png
             packaged-scan.txt
             package-tests.txt
             SHA256SUMS.txt
