@@ -32,6 +32,7 @@ jobs:
           python3 tools/bros-battle/auto_hammer_core_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/auto_jump_core_patch.py pokedaisy-1.7.2
           python3 tools/bros-battle/partners_exp_patch.py pokedaisy-1.7.2
+          python3 tools/bros-battle/partners_ui_patch.py pokedaisy-1.7.2
       - name: Verify layout behavior
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -Itools/bros tools/bros-smart/test_layout.cpp -o /tmp/bros-layout-test
